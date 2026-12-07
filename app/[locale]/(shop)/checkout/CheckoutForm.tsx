@@ -8,7 +8,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { loadSavedContact, saveContact } from "@/lib/checkout/saved-contact";
+import { useShopOpen } from "@/lib/ui/use-shop-open";
+import { loadSavedContact, saveContact, type SavedContact } from "@/lib/checkout/saved-contact";
 import { rememberPendingPayment } from "@/lib/cart/pending-payment";
 import { markCouponUsed } from "@/lib/cart/used-coupons";
 import { RemovedUnavailableNotice } from "@/components/cart/RemovedUnavailableNotice";
@@ -148,6 +149,8 @@ export function CheckoutForm({
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // Orders are taken 10:00-24:00 Tbilisi time (lib/shop-hours.ts); the order route is the real gate.
+  const shopOpen = useShopOpen();
 
   /** Maps an API error key to localised copy, falling back to the generic failure line. */
   const translateCheckoutError = (key: unknown): string => {
@@ -269,6 +272,37 @@ export function CheckoutForm({
     // whatever the shopper has typed, and the shop's payment settings don't change mid-visit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reset]);
+
+  // Keep what is typed as it is typed, so an attempt that is abandoned (or fails at the last
+  // step) still leaves the next visit pre-filled. Debounced, and merged over the saved copy:
+  // an empty field never erases a value already kept, and the first render's empty form
+  // cannot wipe the contact this device remembered. Stays on this device (localStorage).
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const sub = watch((v) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const previous = loadSavedContact();
+        const pick = (key: keyof SavedContact) => {
+          const next = (v[key] ?? "").toString().trim();
+          return next || previous?.[key] || "";
+        };
+        const draft: SavedContact = {
+          firstName: pick("firstName"),
+          lastName: pick("lastName"),
+          email: pick("email"),
+          phone: pick("phone"),
+          address: pick("address"),
+          city: pick("city"),
+        };
+        if (Object.values(draft).some(Boolean)) saveContact(draft);
+      }, 600);
+    });
+    return () => {
+      clearTimeout(timer);
+      sub.unsubscribe();
+    };
+  }, [watch]);
 
   // An "enter your address" left over from a delivery attempt would read as still required
   // once the shopper has switched to collecting it themselves.
@@ -578,10 +612,10 @@ export function CheckoutForm({
             <legend className="font-display mb-4 text-xl">{t("checkout.contactSection")}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t("checkout.firstName")} error={errors.firstName?.message} required>
-                <input className={inputCls} aria-required {...register("firstName")} />
+                <input className={inputCls} autoComplete="given-name" aria-required {...register("firstName")} />
               </Field>
               <Field label={t("checkout.lastName")} required error={errors.lastName?.message}>
-                <input className={inputCls} {...register("lastName")} />
+                <input className={inputCls} autoComplete="family-name" {...register("lastName")} />
               </Field>
               <Field label={t("checkout.phone")} error={errors.phone?.message} required>
                 <Controller
@@ -599,7 +633,7 @@ export function CheckoutForm({
                 />
               </Field>
               <Field label={t("checkout.email")} error={errors.email?.message} required>
-                <input className={inputCls} type="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-required {...register("email")} />
+                <input className={inputCls} type="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-required {...register("email")} />
               </Field>
             </div>
           </fieldset>
@@ -1234,10 +1268,19 @@ export function CheckoutForm({
             <ArrowRight size={16} />
           </button>
 
+          {!shopOpen ? (
+            <p
+              role="status"
+              className="mt-5 rounded-md border border-[var(--color-brand-maroon)]/30 bg-[var(--color-brand-maroon)]/5 px-3 py-2.5 text-xs leading-relaxed"
+            >
+              {t("checkout.closedNotice")}
+            </p>
+          ) : null}
+
           {/* Mobile step 2 + desktop: real submit. */}
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || !shopOpen}
             onClick={(e) => {
               // Bank transfer is arranged in chat, so nothing is submitted. Caught here
               // rather than inside `onSubmit` so the shopper isn't first made to satisfy a
@@ -1249,7 +1292,7 @@ export function CheckoutForm({
             }}
             className={cn(
               "btn-primary mt-5 w-full",
-              submitting && "opacity-60",
+              (submitting || !shopOpen) && "opacity-60",
               step === 1 && "hidden sm:inline-flex",
             )}
           >

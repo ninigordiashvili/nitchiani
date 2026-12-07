@@ -2,6 +2,7 @@ import { Truck } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { Locale } from "@/lib/i18n/config";
 import { formatPrice } from "@/lib/money";
+import { PromoStripMessage } from "./PromoStripMessage";
 
 /**
  * Single-message promo strip above the header. Used to cross-fade between two messages
@@ -32,6 +33,7 @@ export async function PromoStrip({
       {/* Light tracking: the wide letter-spacing this strip used made a Georgian sentence run
           off a phone screen and harder to read anywhere. */}
       <div className="container-shop flex h-9 items-center justify-center gap-2 text-xs tracking-[0.04em] sm:h-8">
+        <PromoStripMessage closedText={t("closed")} closedShort={t("closedShort")}>
         <Truck size={12} className="opacity-80" />
         <span>
           {freeShippingThreshold !== null
@@ -49,6 +51,7 @@ export async function PromoStrip({
               </>
             )}
         </span>
+        </PromoStripMessage>
       </div>
     </div>
   );
