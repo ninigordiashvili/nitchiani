@@ -300,7 +300,7 @@ export function QuickViewModal() {
                 <Link
                   href={`/products/${product.handle}`}
                   onClick={() => {
-                    quickView.close();
+                    quickView.closeForNavigation();
                     overlays.setSearchOpen(false);
                   }}
                   className="group inline-flex items-center gap-1 self-center pt-4 text-xs font-medium tracking-[0.16em] uppercase opacity-80 hover:opacity-100"
