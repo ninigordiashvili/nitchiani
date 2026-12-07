@@ -3,6 +3,7 @@ import { parseEchoDeskGid } from "./adapt";
 import { getStoreConfig, listShippingMethods } from "./client";
 import { demoQuote, isShippingDemo } from "./shipping-demo";
 import type { EchoDeskShippingMethod } from "./types";
+import { courierOffered } from "../shop-hours";
 
 /**
  * Delivery pricing, in two tiers.
@@ -188,7 +189,7 @@ export async function quoteGuestShipping(input: QuoteInput): Promise<ShippingOpt
     // `options` is the real answer: QuickShipper prices every courier that will take the
     // parcel, and the top level merely repeats whichever the backend picked as default.
     // Reading only the top level would hide the choice and quietly charge the default.
-    const couriers = (data.options ?? [])
+    const priced = (data.options ?? [])
       .map((o) => ({
         key: `${o.provider_id}:${o.provider_fee_id ?? ""}`,
         id: o.provider_id,
@@ -201,11 +202,23 @@ export async function quoteGuestShipping(input: QuoteInput): Promise<ShippingOpt
       .filter((c) => c.name && Number.isFinite(c.price) && c.price >= 0)
       .sort((a, b) => a.price - b.price);
 
+    // Outside working hours the instant couriers don't collect, so only the slower ones are
+    // offered (lib/shop-hours.ts). Cut here, in the one place that reads the quote, so the
+    // checkout list, the summary and the order route's own re-quote all agree. When the cut
+    // leaves nothing the address can't be served now, which is a quote that failed.
+    const couriers = priced.filter((c) => courierOffered(c.speed));
+    const cut = couriers.length !== priced.length;
+    if (cut && couriers.length === 0) return null;
+
     const raw = data.price ?? data.cost ?? data.amount;
     const topPrice = typeof raw === "string" ? Number.parseFloat(raw) : raw;
     const fallback = couriers[0];
-    const price =
-      topPrice !== undefined && Number.isFinite(topPrice) ? topPrice : fallback?.price;
+    // The backend's own default may be a courier that was just cut; then the cheapest left leads.
+    const price = cut
+      ? fallback?.price
+      : topPrice !== undefined && Number.isFinite(topPrice)
+        ? topPrice
+        : fallback?.price;
 
     if (price === undefined || !Number.isFinite(price) || price < 0) {
       console.error("[echodesk/shipping] quote had no readable price:", JSON.stringify(data).slice(0, 300));
@@ -214,13 +227,13 @@ export async function quoteGuestShipping(input: QuoteInput): Promise<ShippingOpt
 
     return {
       price,
-      label: data.provider_name ?? data.courier ?? data.provider ?? null,
+      label: cut ? (fallback?.name ?? null) : (data.provider_name ?? data.courier ?? data.provider ?? null),
       methodId: null,
-      estimatedDays: data.estimated_days ?? null,
+      estimatedDays: cut ? null : (data.estimated_days ?? null),
       source: "quote",
       couriers: couriers.length > 1 ? couriers : undefined,
-      courierId: data.provider_id ?? fallback?.id ?? null,
-      feeId: data.provider_fee_id ?? fallback?.feeId ?? null,
+      courierId: cut ? (fallback?.id ?? null) : (data.provider_id ?? fallback?.id ?? null),
+      feeId: cut ? (fallback?.feeId ?? null) : (data.provider_fee_id ?? fallback?.feeId ?? null),
     };
   } catch (err) {
     console.error("[echodesk/shipping] quote threw:", err);

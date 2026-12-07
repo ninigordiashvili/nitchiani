@@ -49,8 +49,8 @@
     "newDrop": "New drop every Friday",
     "delivery": "Delivery in Tbilisi 1–3 working days · rest of Georgia 3–7",
     "deliveryShort": "Tbilisi 1–3 days · rest of Georgia 3–7",
-    "closed": "Closed right now · we take orders daily 10:00–24:00",
-    "closedShort": "Closed now · orders 10:00–24:00"
+    "closed": "Instant delivery unavailable right now · you can still order with other couriers",
+    "closedShort": "Instant delivery unavailable now"
   },
   "home": {
     "uvp": "Synthetic hair shop in Georgia",
@@ -236,7 +236,7 @@
     "failedTitle": "Payment failed",
     "failedDesc": "No charge was made. Try again or choose another payment method.",
     "orderFailed": "Order failed. Please try again.",
-    "closedNotice": "We take orders daily from 10:00 to 24:00 (Tbilisi time). We're closed right now — your bag is saved and you can place the order after 10:00.",
+    "nightCouriersNote": "Outside 10:00–24:00 the instant couriers (Glovo, Wolt, Go Delivery) don't run, so only couriers that arrive on a later day are shown.",
     "placeOrder": "Place order",
     "continueToPayment": "Continue to payment",
     "backToShipping": "Edit shipping info",
@@ -249,7 +249,6 @@
     "trackingTitle": "Order status",
     "trackingHint": "Save this link — check your order any time, no account needed.",
     "errors": {
-      "outsideHours": "We are not taking orders right now. Orders are accepted daily from 10:00 to 24:00 (Tbilisi time). Please try again then.",
       "rateLimited": "Too many attempts. Please wait a moment and try again.",
       "invalidRequest": "Something in the form looks wrong. Please check your details and try again.",
       "invalidSubtotal": "There's a problem with your cart total. Please refresh and try again.",
