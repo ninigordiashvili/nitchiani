@@ -53,7 +53,7 @@ export function RecentlyViewedRail({
   return (
     <section>
       <p className="label-eyebrow mb-3">{showRecent ? t("recentlyViewed") : t("popularNow")}</p>
-      <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 sm:mx-0 sm:scroll-px-0 sm:px-0">
         {shown.map((item) => (
           <li
             key={item.handle}

@@ -67,6 +67,37 @@ describe("sort options", () => {
   });
 });
 
+describe("applySort availability", () => {
+  const stocked = (handle: string, price: string, availableForSale: boolean, comingSoon?: boolean) =>
+    ({
+      ...p(handle, price),
+      variants: [{ price: { amount: price, currencyCode: "GEL" }, availableForSale, comingSoon }],
+    }) as unknown as Product;
+
+  it("puts coming-soon and sold-out products after the ones in stock, in every sort", () => {
+    const items = [
+      stocked("soon", "10.00", false, true),
+      stocked("a", "30.00", true),
+      stocked("out", "5.00", false),
+      stocked("b", "20.00", true),
+    ];
+    expect(applySort(items, "featured").map((x) => x.handle)).toEqual(["a", "b", "soon", "out"]);
+    expect(applySort(items, "price-asc").map((x) => x.handle)).toEqual(["b", "a", "out", "soon"]);
+  });
+
+  it("keeps a product with one available variant among those in stock", () => {
+    const mixed = {
+      ...p("mixed", "10.00"),
+      variants: [
+        { price: { amount: "10.00", currencyCode: "GEL" }, availableForSale: false, comingSoon: true },
+        { price: { amount: "10.00", currencyCode: "GEL" }, availableForSale: true },
+      ],
+    } as unknown as Product;
+    const items = [stocked("soon", "1.00", false, true), mixed];
+    expect(applySort(items, "price-asc").map((x) => x.handle)).toEqual(["mixed", "soon"]);
+  });
+});
+
 describe("compareFacetValues", () => {
   it("orders measurements by their number, smallest first", () => {
     expect(["320 გრამი", "300 გრამი", "600 გრამი", "100 გრამი"].sort(compareFacetValues)).toEqual([

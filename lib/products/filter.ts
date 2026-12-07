@@ -164,23 +164,36 @@ function featuredRank(p: Product): number {
   return 2;
 }
 
+/**
+ * Nothing on the product can be bought right now: every variant is coming soon or sold out.
+ * Such products sink below the ones in stock, whatever the sort — a shopper scanning the grid
+ * meets what they can buy first.
+ */
+function unavailable(p: Product): boolean {
+  return p.variants.length > 0 && p.variants.every((v) => !v.availableForSale);
+}
+
 export function applySort(products: Product[], sort: SortKey): Product[] {
   const arr = [...products];
   switch (sort) {
     case "price-asc":
-      return arr.sort((a, b) => minPrice(a) - minPrice(b));
+      arr.sort((a, b) => minPrice(a) - minPrice(b));
+      break;
     case "price-desc":
-      return arr.sort((a, b) => minPrice(b) - minPrice(a));
+      arr.sort((a, b) => minPrice(b) - minPrice(a));
+      break;
     case "featured":
     default:
       // The shop's own order of categories, then best sellers within each; the sort is stable,
       // so otherwise the API's order (newest first) holds.
-      return arr.sort(
+      arr.sort(
         (a, b) =>
           featuredRank(a) - featuredRank(b) ||
           Number(!!b.isBestSeller) - Number(!!a.isBestSeller),
       );
   }
+  // A stable partition: in stock first, the rest after, each keeping the order chosen above.
+  return [...arr.filter((p) => !unavailable(p)), ...arr.filter(unavailable)];
 }
 
 export type AttributeFacet = {
