@@ -149,7 +149,8 @@ export function CheckoutForm({
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  // Orders are taken 10:00-24:00 Tbilisi time (lib/shop-hours.ts); the order route is the real gate.
+  // Outside working hours (lib/shop-hours.ts) the quote leaves out the instant couriers, so it is
+  // asked again when the clock crosses 10:00 or midnight.
   const shopOpen = useShopOpen();
 
   /** Maps an API error key to localised copy, falling back to the generic failure line. */
@@ -355,7 +356,7 @@ export function CheckoutForm({
     }, 500);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [addressValue, cityValue, latValue, lngValue, subtotalAmount, cart.lines.length, locale, quoteAttempt]);
+  }, [addressValue, cityValue, latValue, lngValue, subtotalAmount, cart.lines.length, locale, quoteAttempt, shopOpen]);
 
   /**
    * What the summary shows for delivery.
@@ -878,6 +879,9 @@ export function CheckoutForm({
                     </div>
                   ) : !isPickup && couriers.length > 0 ? (
                     <div className="mt-2 grid gap-2">
+                      {!shopOpen ? (
+                        <p className="text-xs leading-relaxed opacity-70">{t("checkout.nightCouriersNote")}</p>
+                      ) : null}
                       {/* One courier is not a choice, so it is shown as a statement rather
                           than a radio — but it is shown. Hiding it left this section blank
                           while the summary beside it named a courier and charged for it. */}
@@ -1268,19 +1272,10 @@ export function CheckoutForm({
             <ArrowRight size={16} />
           </button>
 
-          {!shopOpen ? (
-            <p
-              role="status"
-              className="mt-5 rounded-md border border-[var(--color-brand-maroon)]/30 bg-[var(--color-brand-maroon)]/5 px-3 py-2.5 text-xs leading-relaxed"
-            >
-              {t("checkout.closedNotice")}
-            </p>
-          ) : null}
-
           {/* Mobile step 2 + desktop: real submit. */}
           <button
             type="submit"
-            disabled={submitting || !shopOpen}
+            disabled={submitting}
             onClick={(e) => {
               // Bank transfer is arranged in chat, so nothing is submitted. Caught here
               // rather than inside `onSubmit` so the shopper isn't first made to satisfy a
@@ -1292,7 +1287,7 @@ export function CheckoutForm({
             }}
             className={cn(
               "btn-primary mt-5 w-full",
-              (submitting || !shopOpen) && "opacity-60",
+              submitting && "opacity-60",
               step === 1 && "hidden sm:inline-flex",
             )}
           >

@@ -28,7 +28,6 @@ import { paymentStep } from "@/lib/checkout/payment-step";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { reportError } from "@/lib/observability";
 import { notifyBot } from "@/lib/orders/notify-bot";
-import { isOpenNow } from "@/lib/shop-hours";
 
 const lineSchema = z.object({
   variantId: z.string(),
@@ -183,12 +182,6 @@ export async function POST(req: Request): Promise<NextResponse<CheckoutResponse>
       { error: "rateLimited" },
       { status: 429, headers: { "Retry-After": String(rl.retryAfter) } },
     );
-  }
-
-  // Orders are taken 10:00-24:00 Tbilisi time. Enforced here, not only on the form: a page left
-  // open overnight, or a request that never touched the form, must not create an order.
-  if (!isOpenNow()) {
-    return NextResponse.json({ error: "outsideHours" }, { status: 403 });
   }
 
   let payload: z.infer<typeof bodySchema>;
