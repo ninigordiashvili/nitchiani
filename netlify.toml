@@ -42,3 +42,29 @@
   for = "/_next/image"
   [headers.values]
     cache-control = "public, max-age=31536000"
+
+# The shop, category and product pages are rendered once and refreshed every 5 minutes
+# (`revalidate = 300` in each page). Next marks them `max-age=0, must-revalidate`, which
+# Netlify's CDN honours — so every tap on a category chip woke a serverless function
+# (0.4-0.7 s, up to 1.7 s cold) to return a page that had not changed.
+#
+# `Netlify-CDN-Cache-Control` speaks only to Netlify's edge: it keeps the page for 5 minutes
+# and serves a stale copy for up to a day while it fetches a fresh one in the background.
+# Browsers still get the original `max-age=0`, so a reload always asks. The trade-off is that
+# a price or stock change can take up to ~5 minutes to show; checkout re-checks both.
+# Netlify varies the cache on the `_rsc` query and the RSC headers, so the full page and the
+# client-navigation payload are stored separately.
+[[headers]]
+  for = "/:locale/shop"
+  [headers.values]
+    Netlify-CDN-Cache-Control = "public, s-maxage=300, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/:locale/shop/*"
+  [headers.values]
+    Netlify-CDN-Cache-Control = "public, s-maxage=300, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/:locale/products/*"
+  [headers.values]
+    Netlify-CDN-Cache-Control = "public, s-maxage=300, stale-while-revalidate=86400"
