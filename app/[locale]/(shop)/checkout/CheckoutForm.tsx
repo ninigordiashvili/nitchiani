@@ -13,6 +13,7 @@ import { loadSavedContact, saveContact, type SavedContact } from "@/lib/checkout
 import { rememberPendingPayment } from "@/lib/cart/pending-payment";
 import { markCouponUsed } from "@/lib/cart/used-coupons";
 import { RemovedUnavailableNotice } from "@/components/cart/RemovedUnavailableNotice";
+import { BankLogo, type Bank } from "@/components/commerce/BankLogo";
 import { CardBrandLogos } from "@/components/commerce/CardBrandLogos";
 import {
   AlertCircle,
@@ -105,12 +106,11 @@ type CheckoutInput = z.infer<ReturnType<typeof buildCheckoutSchema>>;
 const SHOW_BANK_TRANSFER = false;
 
 /**
- * Cash on delivery is not offered: the Terms & Conditions (§5) say cash payment on delivery
- * is not accepted. Unlike the card flags above — which gate on merchant credentials existing —
- * this one is a business decision, so it defaults OFF and wins over whatever EchoDesk has
- * switched on. Change it together with the Terms.
+ * Cash on delivery is offered (Terms §5 says so). It is still gated by the tenant's
+ * `enable_cash_on_delivery` in EchoDesk, and the server refuses it when that is off. Set this
+ * to false to hide it regardless; change it together with the Terms.
  */
-const SHOW_CASH_ON_DELIVERY = false;
+const SHOW_CASH_ON_DELIVERY = true;
 
 export function CheckoutForm({
   payments,
@@ -1009,7 +1009,7 @@ export function CheckoutForm({
                   key={c.method}
                   active={paymentMethod === c.method}
                   onSelect={() => setValue("paymentMethod", c.method)}
-                  icon={<CreditCard size={20} />}
+                  icon={c.method === "bog_card" ? <BankLogo bank="bog" size={22} /> : c.method === "tbc_card" ? <BankLogo bank="tbc" size={22} /> : <CreditCard size={20} />}
                   title={t(c.title)}
                   desc={t(c.desc)}
                   badges={c.method === "tbc_card" ? WALLET_BADGES : undefined}
@@ -1365,8 +1365,8 @@ function PaymentTrust({ cards }: { cards: CardOption[] }) {
   // The banks actually on offer, from the same options the shopper picks between — so the
   // strip can't advertise a bank the shop has switched off. None when cards are off: Visa and
   // Mastercard logos under a bank-transfer-only button would promise a method the shop can't take.
-  const cardMethods: string[] = cards.flatMap((c) =>
-    !c.provider ? [] : c.method === "bog_card" ? ["BOG"] : ["TBC"],
+  const cardMethods: Bank[] = cards.flatMap((c) =>
+    !c.provider ? [] : c.method === "bog_card" ? (["bog"] as const) : (["tbc"] as const),
   );
 
   return (
@@ -1374,12 +1374,12 @@ function PaymentTrust({ cards }: { cards: CardOption[] }) {
       {cards.length > 0 ? (
         <div className="flex flex-wrap items-center justify-center gap-1.5">
           <CardBrandLogos size="sm" />
-          {cardMethods.map((label) => (
+          {cardMethods.map((bank) => (
             <span
-              key={label}
-              className="rounded border border-black/15 bg-white/60 px-2 py-0.5 text-[10px] font-medium tracking-[0.14em]"
+              key={bank}
+              className="flex h-6 w-10 items-center justify-center rounded-[4px] bg-white ring-1 ring-black/10"
             >
-              {label}
+              <BankLogo bank={bank} size={20} />
             </span>
           ))}
         </div>
@@ -1418,7 +1418,12 @@ function StepBadge({
 }
 
 /** Wallets TBC's payment page offers on top of cards. Brand names, so not translated. */
-const WALLET_BADGES = ["Apple Pay", "Google Pay"];
+const WALLET_BADGES: Badge[] = [
+  { key: "apple-pay", src: "/brand/apple-pay.png", alt: "Apple Pay" },
+  { key: "google-pay", src: "/brand/google-pay.png", alt: "Google Pay" },
+];
+
+type Badge = { key: string; src: string; alt: string };
 
 function PaymentOption({
   active,
@@ -1435,8 +1440,8 @@ function PaymentOption({
   icon: React.ReactNode;
   title: string;
   desc: string;
-  /** Short labels shown as pills under the description — wallets the method also accepts. */
-  badges?: string[];
+  /** Wallet logos shown under the description — wallets the method also accepts. */
+  badges?: Badge[];
   comingSoonLabel?: string;
 }) {
   const disabled = Boolean(comingSoonLabel);
@@ -1480,10 +1485,10 @@ function PaymentOption({
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {badges.map((b) => (
               <li
-                key={b}
-                className="rounded-md border border-black/25 bg-white px-2.5 py-1 text-xs font-semibold text-[var(--color-brand-ink)]"
+                key={b.key}
+                className="flex h-8 w-14 items-center justify-center rounded-md border border-black/25 bg-white px-1.5"
               >
-                {b}
+                <Image src={b.src} alt={b.alt} width={80} height={32} className="max-h-full w-auto object-contain" />
               </li>
             ))}
           </ul>

@@ -10,8 +10,8 @@
  *   - A 14-calendar-day right of withdrawal (it was 24 hours). Every other mention of the
  *     return window — the cart's "how it works" sheet, the About page, page metadata — says
  *     the same.
- *   - Card payment only; no cash on delivery. Checkout hides cash on delivery and bank
- *     transfer to match (see `SHOW_CASH_ON_DELIVERY` in CheckoutForm.tsx).
+ *   - Card payment, or cash to the courier on delivery. Checkout hides bank transfer to
+ *     match (see `SHOW_CASH_ON_DELIVERY` in CheckoutForm.tsx).
  *   - The delivery chain: orders reach a courier through the QuickShipper platform, and
  *     Privacy §5 names every recipient of the customer's data. As the controller we owe that
  *     disclosure, so it is also made at the point of collection — the notice above the
@@ -86,9 +86,9 @@ export const TERMS_SECTIONS: LegalSection[] = [
     headingEn: "5. Payment",
     headingKa: "5. გადახდა",
     bodyEn:
-      "Payment is made by Visa or Mastercard card, on the secure payment page of Bank of Georgia or TBC Bank. Card details are not stored on our servers. Cash payment on delivery is not accepted.",
+      "Payment is made by Visa or Mastercard card, on the secure payment page of Bank of Georgia or TBC Bank, or in cash to the courier on delivery. Card details are not stored on our servers.",
     bodyKa:
-      "გადახდა ხდება Visa ან Mastercard ბარათით, საქართველოს ბანკის ან თიბისი ბანკის უსაფრთხო გადახდის გვერდზე. ბარათის მონაცემები ჩვენს სერვერებზე არ ინახება. ნაღდი ანგარიშსწორება მიწოდებისას არ ხორციელდება.",
+      "გადახდა ხდება Visa ან Mastercard ბარათით, საქართველოს ბანკის ან თიბისი ბანკის უსაფრთხო გადახდის გვერდზე, ან ნაღდი ფულით კურიერთან მიწოდებისას. ბარათის მონაცემები ჩვენს სერვერებზე არ ინახება.",
   },
   {
     headingEn: "6. Delivery",

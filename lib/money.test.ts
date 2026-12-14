@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { formatPrice } from "./money";
 
 describe("formatPrice", () => {
-  it("formats whole GEL amounts without a fraction", () => {
-    expect(formatPrice({ amount: "89", currencyCode: "GEL" }, "en")).toBe("₾89");
-    expect(formatPrice({ amount: "89.00", currencyCode: "GEL" }, "en")).toBe("₾89");
+  it("always shows two decimals for GEL amounts, with a period in both languages", () => {
+    expect(formatPrice({ amount: "89", currencyCode: "GEL" }, "en")).toBe("₾89.00");
+    expect(formatPrice({ amount: "70.00", currencyCode: "GEL" }, "ka")).toBe("₾70.00");
+    expect(formatPrice({ amount: "1234", currencyCode: "GEL" }, "ka")).toBe("₾1 234.00");
   });
 
   it("keeps two decimals for fractional amounts", () => {
