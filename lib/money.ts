@@ -40,28 +40,24 @@ export function formatPrice(
 
   // USD: round to whole dollars for cleaner foreign-currency display (₾89 → $33, not $32.96).
   const rounded = Math.round(converted);
-  return `${CURRENCY_SYMBOL.USD}${formatNumber(rounded, locale)}`;
+  return `${CURRENCY_SYMBOL.USD}${formatNumber(rounded, locale, false)}`;
 }
 
 /**
- * Locale-aware number formatter that produces identical output on server and client.
- *  - Georgian (`ka`): non-breaking-space thousands separator, comma decimal → `1 234,50`
- *  - English (`en`):  comma thousands separator, period decimal               → `1,234.50`
+ * Number formatter that produces identical output on server and client. Always two decimals
+ * with a period (`77.00`, `1 234.50`), so every price reads the same way; only the thousands
+ * separator follows the locale (Georgian: space, English: comma).
  *
- * Fraction is included only when the value isn't a whole number, matching the previous
- * `minimumFractionDigits: x % 1 === 0 ? 0 : 2` behavior.
+ * `decimals: false` drops the fraction for the rounded whole-dollar display.
  */
-function formatNumber(value: number, locale: Locale): string {
-  const hasFraction = value % 1 !== 0;
-  const fixed = hasFraction ? value.toFixed(2) : String(Math.trunc(value));
+function formatNumber(value: number, locale: Locale, decimals = true): string {
+  const fixed = decimals ? value.toFixed(2) : String(Math.round(value));
   const [intPart, decimalPart] = fixed.split(".");
 
-  const groupSep = locale === "ka" ? " " : ",";
-  const decimalSep = locale === "ka" ? "," : ".";
-
+  const groupSep = locale === "ka" ? " " : ",";
   const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, groupSep);
 
-  return decimalPart ? `${grouped}${decimalSep}${decimalPart}` : grouped;
+  return decimalPart ? `${grouped}.${decimalPart}` : grouped;
 }
 
 /**
