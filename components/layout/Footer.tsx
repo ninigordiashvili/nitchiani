@@ -11,7 +11,7 @@ import {
 } from "@/components/brand/WhatsAppIcon";
 import { Logo } from "@/components/brand/Logo";
 import { TrustStrip } from "@/components/homepage/TrustStrip";
-import { BUSINESS, businessAddress } from "@/lib/business";
+import { BUSINESS, pickupAddress } from "@/lib/business";
 import { CardBrandLogos } from "@/components/commerce/CardBrandLogos";
 import { useCookieConsent } from "@/lib/ui/cookie-consent";
 // import { NewsletterForm } from "./NewsletterForm";  // hidden — see the footer body
@@ -19,9 +19,8 @@ import { useCookieConsent } from "@/lib/ui/cookie-consent";
 export function Footer() {
   const t = useTranslations();
   const locale = useLocale();
-  // Shown with the phone and email: card acquirers require a published address, and it's
-  // the registered one, so it doesn't wait on the rest of the legal block below.
-  const address = businessAddress(locale);
+  // Show the customer pickup location with the store contact information.
+  const address = pickupAddress(locale);
   const year = new Date().getFullYear();
   const whatsappNumber = getWhatsAppNumber();
   const instagramHandle = process.env.NEXT_PUBLIC_INSTAGRAM_HANDLE ?? "Nitchiani.shop";

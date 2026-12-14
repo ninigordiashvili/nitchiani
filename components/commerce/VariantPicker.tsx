@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { Product, ProductVariant } from "@/lib/shopify/types";
 import { cn } from "@/lib/utils";
+import { variantForOption } from "@/lib/variants";
 import { SizeGuideButton } from "./SizeGuideButton";
 
 /** Option names that should surface the (hair) Size guide link next to the label row. */
@@ -64,10 +65,8 @@ export function VariantPicker({
             </div>
             <div className="flex flex-wrap gap-2">
               {option.values.map((value) => {
-                const variantForValue = product.variants.find((v) =>
-                  v.selectedOptions.some(
-                    (o) => o.name === option.name && o.value === value,
-                  ),
+                const variantForValue = variantForOption(
+                  product.variants, selectedVariant, option.name, value,
                 );
                 const isSelected = selectedValue === value;
                 const isAvailable = variantForValue?.availableForSale ?? false;

@@ -32,7 +32,7 @@
  * at render time.
  */
 
-import { BUSINESS, businessAddress } from "./business";
+import { BUSINESS, PICKUP_STREET, businessAddress } from "./business";
 
 export type LegalSection = {
   headingEn: string;
@@ -97,12 +97,12 @@ export const TERMS_SECTIONS: LegalSection[] = [
       "Orders are dispatched from Tbilisi. The estimated delivery time is 1–3 working days in Tbilisi and 3–7 working days in the regions. In any case, unless we agree another time, we will deliver the goods no later than 30 calendar days after the contract is concluded. If we cannot deliver within that time, you may set us an additional reasonable period and, once it has passed, withdraw from the contract and demand a full refund of what you paid.\n\n" +
       "Delivery is handled with the help of the platform LLC \"QuickShipper\", which passes the order to one of the courier companies available. The choice of courier does not change our responsibility to you: the risk of loss or damage passes to you only when you, or a person you name (other than the courier), take delivery of the item.\n\n" +
       "If delivery fails because of a wrong or incomplete address or map pin that you gave, or because the recipient is not found at the address, the cost of the repeat delivery is yours; we will tell you the amount in advance.\n\n" +
-      `You can collect your order free of charge at ${BUSINESS.street.en}, Tbilisi ("I'll pick it up in Tbilisi"). In that case the risk passes to you when you collect the order.`,
+      `You can collect your order free of charge at ${PICKUP_STREET.en}, Tbilisi ("I'll pick it up in Tbilisi"). In that case the risk passes to you when you collect the order.`,
     bodyKa:
       "შეკვეთა იგზავნება თბილისიდან. მიწოდების სავარაუდო ვადაა: თბილისში 1-3 სამუშაო დღე, რეგიონებში 3-7 სამუშაო დღე. ნებისმიერ შემთხვევაში, თუ სხვა ვადაზე არ შევთანხმდით, საქონელს მოგაწვდით ხელშეკრულების დადებიდან არაუგვიანეს 30 კალენდარული დღისა. თუ ამ ვადაში ვერ მოგაწოდებთ, შეგიძლიათ განგვისაზღვროთ დამატებითი გონივრული ვადა, ხოლო მისი გასვლის შემდეგ უარი თქვათ ხელშეკრულებაზე და მოითხოვოთ გადახდილი თანხის სრულად დაბრუნება.\n\n" +
       "მიწოდებაში გვეხმარება პლატფორმა შპს „ქვიქშიფერი“, რომელიც შეკვეთას გადასცემს ერთ-ერთ ხელმისაწვდომ კურიერ-კომპანიას. კურიერის შერჩევა არ ცვლის ჩვენს პასუხისმგებლობას თქვენ წინაშე: ნივთის დაკარგვის ან დაზიანების რისკი თქვენზე გადადის მხოლოდ მაშინ, როდესაც ნივთს თქვენ ან თქვენ მიერ მითითებული პირი (კურიერის გარდა) ჩაიბარებს.\n\n" +
       "თუ მიწოდება ვერ შედგა თქვენ მიერ მითითებული არასწორი ან არასრული მისამართის, რუკის პინის გამო, ან, თუკი ადრესატი მისამართზე არ გვხვდება, ხელახალი მიწოდების ხარჯი თქვენ გეკისრებათ, ამ ხარჯის ოდენობას წინასწარ შეგატყობინებთ.\n\n" +
-      `შეკვეთის გატანა შესაძლებელია უფასოდ, მისამართზე ${BUSINESS.street.ka}, თბილისი („თვითონ გავიტან თბილისში“). ამ შემთხვევაში რისკი თქვენზე გადადის შეკვეთის გატანისას.`,
+      `შეკვეთის გატანა შესაძლებელია უფასოდ, მისამართზე ${PICKUP_STREET.ka}, თბილისი („თვითონ გავიტან თბილისში“). ამ შემთხვევაში რისკი თქვენზე გადადის შეკვეთის გატანისას.`,
   },
   {
     headingEn: "7. Right to withdraw from the contract (14 days)",

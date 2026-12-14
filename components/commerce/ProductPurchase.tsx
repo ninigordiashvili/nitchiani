@@ -3,7 +3,7 @@
 import { Minus, Plus, Store, Truck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { BUSINESS } from "@/lib/business";
+import { PICKUP_STREET } from "@/lib/business";
 import type { Product } from "@/lib/shopify/types";
 import { useCart } from "@/lib/cart/store";
 import { useSoldOut } from "@/lib/cart/sold-out";
@@ -197,7 +197,7 @@ export function ProductPurchase({
           <DeliveryRow
             icon={<Store size={16} />}
             title={t("pickupTitle")}
-            detail={`${locale === "ka" ? BUSINESS.street.ka : BUSINESS.street.en}, ${locale === "ka" ? "თბილისი" : "Tbilisi"}`}
+            detail={`${locale === "ka" ? PICKUP_STREET.ka : PICKUP_STREET.en}, ${locale === "ka" ? "თბილისი" : "Tbilisi"}`}
           />
         </ul>
       )}
