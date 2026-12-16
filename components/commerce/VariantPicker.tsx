@@ -1,12 +1,20 @@
 "use client";
 
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import type { Product, ProductVariant } from "@/lib/shopify/types";
 import { cn } from "@/lib/utils";
-import { SizeGuideButton } from "./SizeGuideButton";
+import { shadeCode, swatchFor } from "@/lib/swatches";
+import { variantForOption } from "@/lib/variants";
 
-/** Option names that should surface the (hair) Size guide link next to the label row. */
+const COLOR_OPTION_RE = /^(colou?r|ფერი)$/i;
+/** Option names a Size guide applies to. */
 const SIZE_GUIDE_OPTION_RE = /^(size|length|ზომა|სიგრძე)$/i;
+
+/** Whether the product has a length/size choice, i.e. whether a Size guide is worth offering. */
+export function hasSizeGuideOption(product: Product): boolean {
+  return product.options.some((o) => SIZE_GUIDE_OPTION_RE.test(o.name));
+}
 
 
 /**
@@ -15,18 +23,15 @@ const SIZE_GUIDE_OPTION_RE = /^(size|length|ზომა|სიგრძე)$/i;
  * - Sold-out variants render strikethrough + disabled; ones the merchant switched off render
  *   selectable with a "coming soon" caption (the add button then says so too).
  * - Single-SKU products (no options or single value) render nothing — the picker self-hides.
- * - Size/Length option labels get a "Size guide" link on the right that opens a measurement modal.
  */
 export function VariantPicker({
   product,
   selectedVariant,
   onSelect,
-  showSizeGuide = true,
 }: {
   product: Product;
   selectedVariant: ProductVariant;
   onSelect: (variant: ProductVariant) => void;
-  showSizeGuide?: boolean;
 }) {
   const t = useTranslations("product");
   if (
@@ -36,42 +41,99 @@ export function VariantPicker({
     return null;
   }
 
-  // Only the FIRST size/length option gets the guide link — avoids two buttons when a
-  // product has more than one dimensional axis.
-  const sizeGuideOption = showSizeGuide
-    ? product.options.find((o) => SIZE_GUIDE_OPTION_RE.test(o.name))
-    : null;
-
   return (
-    <div className="space-y-5">
+    <div className="flex flex-wrap gap-x-4 gap-y-5">
       {product.options.map((option) => {
         const selectedValue = selectedVariant.selectedOptions.find(
           (o) => o.name === option.name,
         )?.value;
 
         return (
-          <div key={option.name}>
+          <div key={option.name} className={COLOR_OPTION_RE.test(option.name) ? "basis-full" : undefined}>
             <div className="mb-2 flex items-center justify-between gap-3">
               <p className="label-eyebrow">
                 {option.name}
                 {selectedValue ? (
                   <span className="ml-2 normal-case tracking-normal text-[var(--color-brand-ink)]">
                     · {selectedValue}
+                    {COLOR_OPTION_RE.test(option.name) && shadeCode(selectedVariant.sku)
+                      ? ` · ${shadeCode(selectedVariant.sku)}`
+                      : ""}
                   </span>
                 ) : null}
               </p>
-              {option === sizeGuideOption ? <SizeGuideButton /> : null}
             </div>
             <div className="flex flex-wrap gap-2">
               {option.values.map((value) => {
-                const variantForValue = product.variants.find((v) =>
-                  v.selectedOptions.some(
-                    (o) => o.name === option.name && o.value === value,
-                  ),
+                const variantForValue = variantForOption(
+                  product.variants, selectedVariant, option.name, value,
                 );
                 const isSelected = selectedValue === value;
                 const isAvailable = variantForValue?.availableForSale ?? false;
                 const comingSoon = variantForValue?.comingSoon === true;
+
+                const isColor = COLOR_OPTION_RE.test(option.name);
+                // The variant's own photo, zoomed in until it is just the hair, is the most
+                // honest swatch; a flat colour is the fallback for a shade with no photo.
+                const photo = isColor ? variantForValue?.image : undefined;
+                const swatch = isColor ? swatchFor(value) : null;
+                if (photo || swatch) {
+                  const code = shadeCode(variantForValue?.sku);
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      disabled={!isAvailable && !comingSoon}
+                      onClick={() => variantForValue && onSelect(variantForValue)}
+                      aria-pressed={isSelected}
+                      aria-label={code ? `${value} · ${code}` : value}
+                      className="group relative flex w-14 cursor-pointer flex-col items-center gap-1 disabled:cursor-not-allowed"
+                    >
+                      <span
+                        className={cn(
+                          "relative block h-9 w-9 rounded-full border border-black/20 transition-shadow",
+                          isSelected && "ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--surface)]",
+                          !isAvailable && !comingSoon && "opacity-40",
+                        )}
+                        style={photo ? undefined : { background: swatch ?? undefined }}
+                      >
+                        {photo ? (
+                          <span className="relative block h-full w-full overflow-hidden rounded-full">
+                            <Image
+                              src={photo.url}
+                              alt=""
+                              fill
+                              sizes="36px"
+                              className="origin-center scale-[2.4] object-cover"
+                            />
+                          </span>
+                        ) : null}
+                        {!isAvailable && !comingSoon ? (
+                          <span aria-hidden="true" className="absolute inset-0 block rounded-full bg-[linear-gradient(135deg,transparent_47%,rgba(0,0,0,0.55)_47%,rgba(0,0,0,0.55)_53%,transparent_53%)]" />
+                        ) : null}
+                      </span>
+                      {/* Name and shade code on hover, keyboard focus or touch-and-hold. */}
+                      <span
+                        role="tooltip"
+                        className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-[var(--text-primary)] px-2 py-1 text-xs text-[var(--surface)] group-hover:block group-focus-visible:block"
+                      >
+                        {value}
+                        {code ? ` · ${code}` : ""}
+                      </span>
+                      {/* Always visible, so the code is readable on a phone where there is no
+                          hover. Wraps rather than truncates: codes like "T10/14" are the point. */}
+                      <span
+                        className={cn(
+                          "max-w-full break-all text-center text-[10px] leading-tight",
+                          isSelected ? "font-medium text-[var(--text-primary)]" : "text-[var(--text-primary)]/60",
+                          !isAvailable && !comingSoon && "line-through opacity-60",
+                        )}
+                      >
+                        {code ?? value}
+                      </span>
+                    </button>
+                  );
+                }
 
                 return (
                   <button
