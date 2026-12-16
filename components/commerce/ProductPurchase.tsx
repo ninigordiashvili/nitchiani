@@ -1,9 +1,10 @@
 "use client";
 
-import { Minus, Plus, Store, Truck } from "lucide-react";
+import { Facebook, Instagram, Minus, Plus, Store, Truck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { PICKUP_STREET } from "@/lib/business";
+import { getWhatsAppNumber, WhatsAppIcon } from "@/components/brand/WhatsAppIcon";
+import { BUSINESS, PICKUP_STREET } from "@/lib/business";
 import type { Product } from "@/lib/shopify/types";
 import { useCart } from "@/lib/cart/store";
 import { useSoldOut } from "@/lib/cart/sold-out";
@@ -18,7 +19,8 @@ import { AddToCartButton } from "./AddToCartButton";
 import { ComingSoonNotice, LowStockNotice } from "./LowStockNotice";
 import { PriceDisplay } from "./PriceDisplay";
 import { StickyAddToCart } from "./StickyAddToCart";
-import { VariantPicker } from "./VariantPicker";
+import { SizeGuideButton } from "./SizeGuideButton";
+import { hasSizeGuideOption, VariantPicker } from "./VariantPicker";
 
 /**
  * Owns the selected variant + quantity on a PDP. Composes price + picker + qty stepper +
@@ -140,20 +142,32 @@ export function ProductPurchase({
           }
           setSelected(variant);
         }}
-        showSizeGuide={showSizeGuide}
       />
 
       {/* The merchant's own code for exactly what is selected. Quiet on purpose — it is not
           a selling point — but a lot of this shop's orders start as an Instagram or WhatsApp
           message, and "SATIN_DURAG_RED" is a message that cannot be misread, where "the red
           one" can. Hidden in quick view, where the panel is sized to the photo. */}
-      {!compact && (selected.sku || product.sku) ? (
-        <p className="-mt-1 text-xs opacity-55">
-          {t("skuLabel")}:{" "}
-          <span className="font-medium tracking-wide opacity-90">
-            {selected.sku || product.sku}
-          </span>
-        </p>
+      {/* The merchant's own code for exactly what is selected. Quiet on purpose — it is not
+          a selling point — but a lot of this shop's orders start as an Instagram or WhatsApp
+          message, and "SATIN_DURAG_RED" is a message that cannot be misread, where "the red
+          one" can. The Size guide sits at the other end of the same line, so it doesn't take a
+          row of its own inside the picker. Hidden in quick view, where the panel is sized to
+          the photo. */}
+      {!compact && ((selected.sku || product.sku) || (showSizeGuide && hasSizeGuideOption(product))) ? (
+        <div className="-mt-1 flex items-center justify-between gap-3">
+          <p className="text-xs opacity-55">
+            {selected.sku || product.sku ? (
+              <>
+                {t("skuLabel")}:{" "}
+                <span className="font-medium tracking-wide opacity-90">
+                  {selected.sku || product.sku}
+                </span>
+              </>
+            ) : null}
+          </p>
+          {showSizeGuide && hasSizeGuideOption(product) ? <SizeGuideButton /> : null}
+        </div>
       ) : null}
 
       {selected.comingSoon ? <ComingSoonNotice /> : null}
@@ -200,6 +214,37 @@ export function ProductPurchase({
             detail={`${locale === "ka" ? PICKUP_STREET.ka : PICKUP_STREET.en}, ${locale === "ka" ? "თბილისი" : "Tbilisi"}`}
           />
         </ul>
+      )}
+
+      {/* Photos on the page are catalogue shots; a shopper who wants to see the hair itself, or
+          on a person, asks — so say where. Three labelled buttons the size of the site's other
+          controls, rather than bare icons: it is obvious what each one opens. Not in quick
+          view, same reason as the card above. */}
+      {compact ? null : (
+        <div className="rounded-md border border-black/10 bg-white/70 p-3.5">
+          <p className="text-[13px] font-medium leading-snug text-[var(--color-brand-ink)]">
+            {t("realMediaCta")}
+          </p>
+          <ul className="mt-2.5 grid grid-cols-3 gap-2">
+            {[
+              { key: "whatsapp", href: `https://wa.me/${getWhatsAppNumber()}`, label: "WhatsApp", icon: <WhatsAppIcon size={16} /> },
+              { key: "instagram", href: `https://instagram.com/${process.env.NEXT_PUBLIC_INSTAGRAM_HANDLE ?? "Nitchiani.shop"}`, label: "Instagram", icon: <Instagram size={16} /> },
+              { key: "facebook", href: BUSINESS.facebookUrl, label: "Facebook", icon: <Facebook size={16} /> },
+            ].map((c) => (
+              <li key={c.key}>
+                <a
+                  href={c.href}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="flex h-10 items-center justify-center gap-1.5 rounded-md border border-black/15 bg-white px-1 text-[12px] font-medium transition-colors hover:border-black/40"
+                >
+                  <span className="flex-shrink-0 text-[var(--color-brand-maroon)]">{c.icon}</span>
+                  <span className="truncate">{c.label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <StickyAddToCart

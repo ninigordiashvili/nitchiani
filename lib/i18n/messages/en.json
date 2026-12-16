@@ -152,7 +152,8 @@
     "allInBag": "All available stock is already in your bag",
     "addedPartly": "Added {count} — that's all we have in stock",
     "chooseOption": "Choose an option",
-    "skuLabel": "Code"
+    "skuLabel": "Code",
+    "realMediaCta": "Contact us for real photos and videos"
   },
   "cart": {
     "removedUnavailable": "{count, plural, one {{products} is no longer sold, so we removed it from your bag.} other {{products} are no longer sold, so we removed them from your bag.}}",
@@ -236,7 +237,7 @@
     "failedTitle": "Payment failed",
     "failedDesc": "No charge was made. Try again or choose another payment method.",
     "orderFailed": "Order failed. Please try again.",
-    "nightCouriersNote": "Outside 10:00–24:00 the instant couriers (Glovo, Wolt, Go Delivery) don't run, so only couriers that arrive on a later day are shown.",
+    "nightCouriersNote": "For a faster courier, place your order during working hours, 10:00–24:00, or place the order now and we will confirm it during working hours.",
     "placeOrder": "Place order",
     "continueToPayment": "Continue to payment",
     "backToShipping": "Edit shipping info",
@@ -276,7 +277,7 @@
     "addressPlaceholder": "Start typing — e.g. 37 Chavchavadze Ave",
     "pickOnMap": "Pick on map",
     "pinSet": "Location pinned",
-    "mapHint": "Drag the marker or tap the map to set the exact spot.",
+    "mapHint": "Tap the map and drop a pin for your address.",
     "validation": {
       "required": "This field is required",
       "email": "Enter a valid email address",

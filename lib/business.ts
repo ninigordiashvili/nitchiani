@@ -32,7 +32,7 @@ export const BUSINESS = {
    *  the id on its own — see lib/contact-channels.ts. */
   facebookPageId: "61593930928320",
   /** Official Facebook page. Numeric profile URL — the page has no vanity handle yet. */
-  facebookUrl: "https://www.facebook.com/profile.php?id=61593930928320",
+  facebookUrl: "https://www.facebook.com/nitchiani.shopp",
   /** Display name for the Facebook page (the URL carries no readable handle). */
   facebookName: "Nitchiani Shop",
 } as const;
