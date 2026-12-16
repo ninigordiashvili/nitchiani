@@ -20,6 +20,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Banknote,
+  X,
   Check,
   CreditCard,
   Loader2,
@@ -105,13 +106,6 @@ type CheckoutInput = z.infer<ReturnType<typeof buildCheckoutSchema>>;
  */
 const SHOW_BANK_TRANSFER = false;
 
-/**
- * Cash on delivery is offered (Terms §5 says so). It is still gated by the tenant's
- * `enable_cash_on_delivery` in EchoDesk, and the server refuses it when that is off. Set this
- * to false to hide it regardless; change it together with the Terms.
- */
-const SHOW_CASH_ON_DELIVERY = true;
-
 export function CheckoutForm({
   payments,
   delivery,
@@ -171,7 +165,7 @@ export function CheckoutForm({
   // Bank transfer is switched off for now (SHOW_BANK_TRANSFER) but kept intact. It still
   // appears if it's the only way left to pay — cards off and no cash on delivery — so the
   // checkout never ends up with nothing to choose.
-  const showCashOnDelivery = SHOW_CASH_ON_DELIVERY && payments.cashOnDelivery;
+  const showCashOnDelivery = payments.cashOnDelivery;
   const showBankTransfer = SHOW_BANK_TRANSFER || (cards.length === 0 && !showCashOnDelivery);
 
   const defaultPaymentMethod: CheckoutInput["paymentMethod"] = cards[0]
@@ -570,25 +564,31 @@ export function CheckoutForm({
       {/* Mobile step indicator. Desktop has both fieldsets visible at once so the indicator
           is irrelevant there — `sm:hidden` removes it from the wider layout entirely. */}
       <div className="mb-6 flex items-center gap-2 sm:hidden">
-        <StepBadge num={1} state={step === 1 ? "active" : "done"} />
-        <span
-          className={cn(
-            "text-xs",
-            step === 1 ? "font-medium" : "opacity-70",
-          )}
+        {/* Both steps are tappable. Step 2 goes through the same check as "Continue to payment",
+            so it cannot be used to skip the delivery details. */}
+        <button
+          type="button"
+          onClick={backToShipping}
+          aria-current={step === 1 ? "step" : undefined}
+          className="flex cursor-pointer items-center gap-2"
         >
-          {t("checkout.stepContact")}
-        </span>
+          <StepBadge num={1} state={step === 1 ? "active" : "done"} />
+          <span className={cn("text-xs", step === 1 ? "font-medium" : "opacity-70")}>
+            {t("checkout.stepContact")}
+          </span>
+        </button>
         <span className="mx-1 h-px flex-1 bg-black/10" />
-        <StepBadge num={2} state={step === 2 ? "active" : "future"} />
-        <span
-          className={cn(
-            "text-xs",
-            step === 2 ? "font-medium" : "opacity-70",
-          )}
+        <button
+          type="button"
+          onClick={step === 1 ? advanceToPayment : undefined}
+          aria-current={step === 2 ? "step" : undefined}
+          className="flex cursor-pointer items-center gap-2"
         >
-          {t("checkout.stepPayment")}
-        </span>
+          <StepBadge num={2} state={step === 2 ? "active" : "future"} />
+          <span className={cn("text-xs", step === 2 ? "font-medium" : "opacity-70")}>
+            {t("checkout.stepPayment")}
+          </span>
+        </button>
       </div>
 
       <form
@@ -611,14 +611,16 @@ export function CheckoutForm({
           {/* Shipping fieldset — hidden on mobile step 2; always visible on sm+. */}
           <fieldset className={cn("mb-8 min-w-0", step === 2 && "hidden sm:block")}>
             <legend className="font-display mb-4 text-xl">{t("checkout.contactSection")}</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
+            {/* First and last name share a row on a phone too; phone and email take a full row
+                each, where the longer input is needed. */}
+            <div className="grid grid-cols-2 gap-3">
               <Field label={t("checkout.firstName")} error={errors.firstName?.message} required>
                 <input className={inputCls} autoComplete="given-name" aria-required {...register("firstName")} />
               </Field>
               <Field label={t("checkout.lastName")} required error={errors.lastName?.message}>
                 <input className={inputCls} autoComplete="family-name" {...register("lastName")} />
               </Field>
-              <Field label={t("checkout.phone")} error={errors.phone?.message} required>
+              <Field label={t("checkout.phone")} error={errors.phone?.message} required className="col-span-2 sm:col-span-1">
                 <Controller
                   control={control}
                   name="phone"
@@ -633,7 +635,7 @@ export function CheckoutForm({
                   )}
                 />
               </Field>
-              <Field label={t("checkout.email")} error={errors.email?.message} required>
+              <Field label={t("checkout.email")} error={errors.email?.message} required className="col-span-2 sm:col-span-1">
                 <input className={inputCls} type="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-required {...register("email")} />
               </Field>
             </div>
@@ -949,9 +951,15 @@ export function CheckoutForm({
                   {isPickup && pickup ? (
                     <div className="mt-2 rounded-md bg-black/[0.03] px-3 py-2.5 text-xs leading-relaxed">
                       <p className="mb-1 font-medium">{t("checkout.pickupDetails")}</p>
-                      {pickup.contact_name ? <p>{pickup.contact_name}</p> : null}
                       <p>{[pickup.address, pickup.city].filter(Boolean).join(", ")}</p>
-                      {pickup.phone ? <p className="tabular-nums">{pickup.phone}</p> : null}
+                      {/* Who to ask for, on the same line as the number to ask on. */}
+                      {pickup.contact_name || pickup.phone ? (
+                        <p>
+                          {pickup.contact_name}
+                          {pickup.contact_name && pickup.phone ? " · " : null}
+                          {pickup.phone ? <span className="tabular-nums">{pickup.phone}</span> : null}
+                        </p>
+                      ) : null}
                       {pickup.extra_instructions ? (
                         <p className="mt-1 opacity-70">{pickup.extra_instructions}</p>
                       ) : null}
@@ -967,11 +975,26 @@ export function CheckoutForm({
               <div className="sm:col-span-2">
                 {noteOpen || notesValue ? (
                   <Field label={t("checkout.notes")} error={errors.notes?.message}>
-                    <textarea
-                      className={cn(inputCls, "min-h-20 resize-y")}
-                      autoFocus
-                      {...register("notes")}
-                    />
+                    <div className="relative">
+                      {/* Fixed size: the drag handle moved the layout under the shopper's thumb. */}
+                      <textarea
+                        className={cn(inputCls, "h-24 resize-none pr-10")}
+                        autoFocus
+                        {...register("notes")}
+                      />
+                      {/* Closing clears the note too, so a hidden field never holds text. */}
+                      <button
+                        type="button"
+                        aria-label={t("checkout.closeNote")}
+                        onClick={() => {
+                          setValue("notes", "");
+                          setNoteOpen(false);
+                        }}
+                        className="absolute top-2 right-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full opacity-60 transition-colors hover:bg-black/5 hover:opacity-100"
+                      >
+                        <X size={15} aria-hidden />
+                      </button>
+                    </div>
                   </Field>
                 ) : (
                   <button
@@ -1004,17 +1027,40 @@ export function CheckoutForm({
           <fieldset className={cn("min-w-0", step === 1 && "hidden sm:block")}>
             <legend className="font-display mb-4 text-xl">{t("checkout.paymentMethod")}</legend>
             <div className="space-y-3">
+              {/* The banks side by side as two cards on a phone, one under the other from sm up,
+                  where there is room for the full-width row. */}
+              <div className={cn("grid gap-3", cards.length > 1 ? "grid-cols-2 sm:grid-cols-1" : "grid-cols-1")}>
               {cards.map((c) => (
                 <PaymentOption
                   key={c.method}
+                  tile={cards.length > 1}
                   active={paymentMethod === c.method}
                   onSelect={() => setValue("paymentMethod", c.method)}
-                  icon={c.method === "bog_card" ? <BankLogo bank="bog" size={22} /> : c.method === "tbc_card" ? <BankLogo bank="tbc" size={22} /> : <CreditCard size={20} />}
+                  icon={c.method === "bog_card" ? <BankLogo bank="bog" size={26} /> : c.method === "tbc_card" ? <BankLogo bank="tbc" size={26} /> : <CreditCard size={20} />}
                   title={t(c.title)}
-                  desc={t(c.desc)}
-                  badges={c.method === "tbc_card" ? WALLET_BADGES : undefined}
+                  // A named bank is the title and its card marks sit under it; only the generic
+                  // "card" option, which names no bank, still needs a sentence.
+                  desc={c.method === "bog_card" || c.method === "tbc_card" ? undefined : t(c.desc)}
+                  extra={
+                    c.method === "bog_card" || c.method === "tbc_card" ? (
+                      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 sm:mt-1.5 sm:justify-start">
+                        <CardBrandLogos size="sm" />
+                        {c.method === "tbc_card"
+                          ? WALLET_BADGES.map((b) => (
+                              <span
+                                key={b.key}
+                                className="flex h-6 w-12 items-center justify-center rounded-[4px] bg-white px-1 ring-1 ring-black/10"
+                              >
+                                <Image src={b.src} alt={b.alt} width={60} height={24} className="max-h-full w-auto object-contain" />
+                              </span>
+                            ))
+                          : null}
+                      </div>
+                    ) : undefined
+                  }
                 />
               ))}
+              </div>
               {showBankTransfer ? (
                 <PaymentOption
                   active={paymentMethod === "bank_transfer"}
@@ -1039,7 +1085,9 @@ export function CheckoutForm({
 
         {/* `rounded-md`, the same radius as the fields and the button inside it — square
             corners around rounded controls read as two different kits. */}
-        <aside className="h-fit rounded-md border border-black/10 p-5 lg:sticky lg:top-20">
+        {/* On a phone the bag is shown on the payment step only. The first step is the delivery
+            details; the summary there repeated what the shopper has just seen in the cart. */}
+        <aside className={cn("h-fit rounded-md border border-black/10 p-5 lg:sticky lg:top-20", step === 1 && "hidden sm:block")}>
           <h2 className="font-display mb-4 text-lg">{t("nav.cart")}</h2>
           <ul className="space-y-3 border-b border-black/10 pb-4">
             {cart.lines.map((l) => (
@@ -1417,7 +1465,7 @@ function StepBadge({
   );
 }
 
-/** Wallets TBC's payment page offers on top of cards. Brand names, so not translated. */
+/** Wallets TBC's payment page offers on top of cards. */
 const WALLET_BADGES: Badge[] = [
   { key: "apple-pay", src: "/brand/apple-pay.png", alt: "Apple Pay" },
   { key: "google-pay", src: "/brand/google-pay.png", alt: "Google Pay" },
@@ -1431,7 +1479,8 @@ function PaymentOption({
   icon,
   title,
   desc,
-  badges,
+  extra,
+  tile = false,
   /** Rendered but not selectable — a method the shop has announced and not yet connected. */
   comingSoonLabel,
 }: {
@@ -1439,9 +1488,11 @@ function PaymentOption({
   onSelect: () => void;
   icon: React.ReactNode;
   title: string;
-  desc: string;
-  /** Wallet logos shown under the description — wallets the method also accepts. */
-  badges?: Badge[];
+  desc?: string;
+  /** Anything shown under the title — the card marks and wallets the method accepts. */
+  extra?: React.ReactNode;
+  /** Stacked as a card (icon above the text) on a phone, so two can share a row. */
+  tile?: boolean;
   comingSoonLabel?: string;
 }) {
   const disabled = Boolean(comingSoonLabel);
@@ -1451,7 +1502,9 @@ function PaymentOption({
       onClick={disabled ? undefined : onSelect}
       disabled={disabled}
       className={cn(
-        "flex w-full items-start gap-3 rounded-md border bg-white/60 p-4 text-left transition-colors",
+        "relative flex w-full items-start gap-3 rounded-md border bg-white/60 p-4 text-left transition-colors",
+        // As a card on a phone: everything centred, a bigger logo, room around it.
+        tile && "flex-col items-center gap-2.5 p-3.5 text-center sm:flex-row sm:items-start sm:gap-3 sm:p-4 sm:text-left",
         disabled
           ? "cursor-not-allowed border-black/10 opacity-55"
           : active
@@ -1459,14 +1512,26 @@ function PaymentOption({
             : "border-black/15 hover:border-black/40",
       )}
     >
+      {/* A clear "this one" mark, so the choice reads at a glance without comparing borders. */}
+      {active && !disabled ? (
+        <span
+          aria-hidden="true"
+          className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-brand-ink)] text-[var(--color-brand-cream)]"
+        >
+          <Check size={12} strokeWidth={3} />
+        </span>
+      ) : null}
       <span
-        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full"
+        className={cn(
+          "flex flex-shrink-0 items-center justify-center rounded-full",
+          tile ? "h-12 w-12 sm:h-9 sm:w-9" : "h-9 w-9",
+        )}
         style={{ background: "var(--color-brand-cream-2)" }}
       >
         {icon}
       </span>
-      <div className="min-w-0">
-        <p className="flex items-center gap-2 text-sm font-medium">
+      <div className={cn("min-w-0", tile && "w-full sm:w-auto")}>
+        <p className={cn("flex items-center gap-2 text-sm font-medium", tile && "justify-center text-[13px] leading-snug sm:justify-start sm:text-sm")}>
           {title}
           {comingSoonLabel ? (
             <span
@@ -1480,19 +1545,8 @@ function PaymentOption({
             </span>
           ) : null}
         </p>
-        <p className="text-xs opacity-70">{desc}</p>
-        {badges?.length ? (
-          <ul className="mt-2 flex flex-wrap gap-1.5">
-            {badges.map((b) => (
-              <li
-                key={b.key}
-                className="flex h-8 w-14 items-center justify-center rounded-md border border-black/25 bg-white px-1.5"
-              >
-                <Image src={b.src} alt={b.alt} width={80} height={32} className="max-h-full w-auto object-contain" />
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        {desc ? <p className="text-xs opacity-70">{desc}</p> : null}
+        {extra}
       </div>
     </button>
   );

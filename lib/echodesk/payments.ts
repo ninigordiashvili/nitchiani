@@ -19,6 +19,14 @@ export type PaymentAvailability = {
 };
 
 /**
+ * Cash on delivery is not offered: the Terms (§5) say cash is not accepted on delivery. This is
+ * the shop's own decision and wins over whatever EchoDesk has switched on — checkout hides the
+ * option and the server refuses it, so a stale page or a hand-made request cannot use it
+ * either. Flip it, and the Terms with it, to bring it back.
+ */
+export const CASH_ON_DELIVERY_OFFERED = false;
+
+/**
  * `enable_card_payment` is the tenant's switch, but a provider has to be live behind it —
  * a shop can enable cards before the bank has issued credentials, and offering the option
  * then just moves the failure to the last step.
@@ -30,7 +38,7 @@ export function paymentAvailability(config: EchoDeskStoreConfig | null): Payment
 
   return {
     card: Boolean(payment?.enable_card_payment) && cardProviderLive,
-    cashOnDelivery: Boolean(payment?.enable_cash_on_delivery),
+    cashOnDelivery: CASH_ON_DELIVERY_OFFERED && Boolean(payment?.enable_cash_on_delivery),
     providers: providers.filter((p) => p !== "cash"),
   };
 }
@@ -45,7 +53,7 @@ export function envPaymentAvailability(): PaymentAvailability {
   if (process.env.NEXT_PUBLIC_TBC_ENABLED === "true") providers.push("tbc");
   return {
     card: providers.length > 0,
-    cashOnDelivery: process.env.NEXT_PUBLIC_COD_ENABLED === "true",
+    cashOnDelivery: CASH_ON_DELIVERY_OFFERED && process.env.NEXT_PUBLIC_COD_ENABLED === "true",
     providers,
   };
 }
