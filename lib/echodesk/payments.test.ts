@@ -14,8 +14,8 @@ describe("paymentAvailability", () => {
     ).toEqual({ card: true, cashOnDelivery: false, providers: ["bog"] });
   });
 
-  it("matches the tenant as configured today", () => {
-    // Card off, cash on, only "cash" live — the opposite of what the env vars said.
+  it("keeps cash on delivery off whatever the tenant says", () => {
+    // Card off, cash on, only "cash" live.
     expect(
       paymentAvailability({
         payment: {
@@ -24,7 +24,8 @@ describe("paymentAvailability", () => {
           active_providers: ["cash"],
         },
       }),
-    ).toEqual({ card: false, cashOnDelivery: true, providers: [] });
+    ).toEqual({ card: false, cashOnDelivery: false, providers: [] });
+    // ...and cash stays off even though the tenant has it on: the Terms rule it out.
   });
 
   it("refuses card when the switch is on but no provider is live", () => {
