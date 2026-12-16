@@ -375,3 +375,17 @@ describe("attribute values under their several names", () => {
     ]);
   });
 });
+
+describe("adaptProduct — missing names on known hair shades", () => {
+  it("offers exact known designations as colors and preserves the saved photo", () => {
+    const image = "https://echodesk-media.fsn1.your-objectstorage.com/JESSICA_HAIR_T4-56A-NATURAL.webp";
+    const variants = [
+      { id: 1, sku: "JESSICA_HAIR_T4/56A", name: { ka: "", en: "" }, image },
+      { id: 2, sku: "JESSICA_HAIR_T18/56C", name: { ka: "", en: "" } },
+    ];
+    const result = adaptProduct({ ...product, variants } as EchoDeskProduct, "ka");
+    expect(result.options).toEqual([{ name: "ფერი", values: ["ომბრე ქერა · T4/56A", "ფერი T18/56C"] }]);
+    expect(result.variants[0].image?.url).toBe(image);
+    expect(result.variants[1].image).toBeUndefined();
+  });
+});

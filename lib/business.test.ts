@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUSINESS, BUSINESS_DETAILS_FILLED, businessAddress } from "./business";
+import { BUSINESS, BUSINESS_DETAILS_FILLED, businessAddress, pickupAddress } from "./business";
 
 /**
  * Terms §2 and Privacy §1 name the business outright, with no check that the values are real.
@@ -32,5 +32,13 @@ describe("BUSINESS_DETAILS_FILLED", () => {
     // The email and phone aren't placeholders — the footer's contact column shows them.
     expect(BUSINESS.email).not.toMatch(/^\[/);
     expect(BUSINESS.email).toContain("@");
+  });
+});
+
+describe("pickupAddress", () => {
+  it("shows Sairme Street 5 independently of the registered address", () => {
+    expect(pickupAddress("ka")).toBe("საირმის ქუჩა 5, თბილისი, საქართველო");
+    expect(pickupAddress("en")).toBe("5 Sairme Street, Tbilisi, Georgia");
+    expect(pickupAddress("en")).not.toBe(businessAddress("en"));
   });
 });

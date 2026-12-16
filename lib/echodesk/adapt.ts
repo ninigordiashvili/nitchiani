@@ -44,6 +44,13 @@ function altText(raw: LocalizedText | string | null | undefined, locale: Locale)
  * Heading above the choices when a variant carries no attribute of its own — "Colour" would
  * be a guess, and a variant can just as easily be a size or a set.
  */
+// The merchant left these known shades unnamed. Do not infer a shade from
+// a similar-looking product; retain its exact shade code until it is confirmed.
+const HAIR_SHADE_FALLBACK: Record<string, LocalizedText> = {
+  "JESSICA_HAIR_T4/56A": { ka: "ომბრე ქერა · T4/56A", en: "Ombré blonde · T4/56A" },
+  "JESSICA_HAIR_T18/56C": { ka: "ფერი T18/56C", en: "Shade T18/56C" },
+  "CRO_ALICIA_HAIR_LINEN59": { ka: "ფერი LINEN59", en: "Shade LINEN59" },
+};
 const OPTION_LABEL: Record<Locale, string> = { ka: "ვარიანტი", en: "Option" };
 
 /** "Soft body wave — სურათი 2". The English word leaked into Georgian alt text before. */
@@ -107,7 +114,13 @@ export function adaptProduct(p: EchoDeskProduct, locale: Locale): Product {
   // model exists and will arrive — the shop's way of announcing stock it has not released.
   const variants: ProductVariant[] = (p.variants ?? []).length
     ? p.variants!.map((v) => {
-        const title = pick(v.name, locale) || "One Size";
+        const sku = v.sku?.trim();
+        const name = pick(v.name, locale);
+        const shadeFallback = sku ? pick(HAIR_SHADE_FALLBACK[sku], locale) : "";
+        const title =
+          (name && !/^one size$/i.test(name) ? name : "") ||
+          shadeFallback ||
+          (locale === "ka" ? "ერთი ზომა" : "One Size");
         // A variant is a choice, and the picker is built from `selectedOptions`. EchoDesk's
         // product editor lets a variant be created with a name and no attributes at all —
         // "Ombre", "BLONDE" — and with nothing here the storefront concluded there was
@@ -120,22 +133,28 @@ export function adaptProduct(p: EchoDeskProduct, locale: Locale): Product {
           value: attributeValues(a, locale)[0] ?? "",
         }));
         const named = attributes.filter((o) => o.name && o.value);
+        const displayTitle = title === (locale === "ka" ? "ერთი ზომა" : "One Size")
+          ? named.find((o) => /^(colou?r|ფერი)$/i.test(o.name))?.value ?? title
+          : title;
         return {
         // The parent product rides along: guest checkout and the courier quote both want
         // `product_id`, and a variant id in that field names some other product entirely.
           id: `gid://echodesk/Variant/${v.id}?product=${p.id}`,
-          title,
-          sku: v.sku?.trim() || undefined,
+          title: displayTitle,
+          sku: sku || undefined,
           availableForSale: v.is_active !== false && (v.is_in_stock ?? (v.quantity ?? 0) > 0),
           comingSoon: v.is_active === false ? true : undefined,
           quantityAvailable: v.quantity ?? undefined,
-          selectedOptions: named.length > 0 ? named : [{ name: OPTION_LABEL[locale], value: title }],
+          selectedOptions: named.length > 0 ? named : [{
+            name: shadeFallback ? (locale === "ka" ? "ფერი" : "Color") : OPTION_LABEL[locale],
+            value: title,
+          }],
           // A colour is worth seeing: when a variant carries its own photo, the gallery and
           // the bag show that rather than the product's default shot.
           image: photoUrl(v.image)
             ? {
                 url: photoUrl(v.image)!,
-                altText: `${title} — ${pick(p.name, locale)}`,
+                altText: `${displayTitle} — ${pick(p.name, locale)}`,
                 width: 900,
                 height: 1125,
               }

@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { localeAlternates } from "@/lib/seo";
 import { Link } from "@/lib/i18n/routing";
-import { BUSINESS, businessAddress } from "@/lib/business";
+import { BUSINESS, PICKUP_STREET, pickupAddress } from "@/lib/business";
 import { formatWhatsAppNumber, getWhatsAppNumber } from "@/components/brand/WhatsAppIcon";
 import type { Locale } from "@/lib/i18n/config";
 import { SITE_URL } from "@/lib/seo";
@@ -30,9 +30,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
   const t = await getTranslations("about");
   // Same source the footer uses, so the two can't drift apart.
   const whatsappNumber = getWhatsAppNumber();
-  // The registered address, published in full: card acquirers (TBC, via Flitt) require one on
-  // the site before switching payments live, and the owner chose to show it.
-  const storeAddress = businessAddress(locale);
+  const storeAddress = pickupAddress(locale);
 
   // Ordered as a first-time visitor's questions arrive: what is this, what do you sell, why
   // you, how does it reach me, what if it's wrong, how do I ask. Each is its own `h2` — the
@@ -41,7 +39,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
   // What the shop sells is the lead paragraph now, so it is not repeated as its own section.
   const sections = [
     { title: t("whyTitle"), body: t("whyBody") },
-    { title: t("deliveryTitle"), body: t("deliveryBody", { address: BUSINESS.street[locale] }) },
+    { title: t("deliveryTitle"), body: t("deliveryBody", { address: PICKUP_STREET[locale] }) },
     {
       title: t("returnsTitle"),
       body: t.rich("returnsBody", {
@@ -58,7 +56,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
   // FAQPage structured data from the same strings, so the two cannot disagree. Google only
   // accepts FAQ markup for text that is visible on the page.
   const faqValues = {
-    address: BUSINESS.street[locale],
+    address: PICKUP_STREET[locale],
     phone: formatWhatsAppNumber(whatsappNumber),
     email: BUSINESS.email,
   };

@@ -1,4 +1,4 @@
-import { BUSINESS } from "@/lib/business";
+import { BUSINESS, PICKUP_STREET } from "@/lib/business";
 import { RETURN_POLICY, SITE_URL } from "@/lib/seo";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -37,7 +37,7 @@ export function SiteJsonLd({ locale }: { locale: Locale }) {
       "@type": "PostalAddress",
       addressLocality: "Tbilisi",
       addressCountry: "GE",
-      streetAddress: BUSINESS.street.en,
+      streetAddress: PICKUP_STREET.en,
     },
     // The whole country: couriers deliver nationwide, and "Tbilisi" quietly told Google not
     // to show the shop to anyone outside it.

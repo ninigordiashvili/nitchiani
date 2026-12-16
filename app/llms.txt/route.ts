@@ -1,4 +1,4 @@
-import { BUSINESS } from "@/lib/business";
+import { BUSINESS, PICKUP_STREET } from "@/lib/business";
 import { SITE_URL } from "@/lib/seo";
 
 /**
@@ -25,7 +25,7 @@ export function GET() {
 
 ## Ordering, delivery and returns
 - Delivery across Georgia by courier: 1–3 working days in Tbilisi, 3–7 in the regions. The fee is shown at checkout.
-- Free pickup in Tbilisi: ${BUSINESS.street.en}.
+- Free pickup in Tbilisi: ${PICKUP_STREET.en}.
 - Payment by bank card (Visa/Mastercard).
 - 14-day right of withdrawal. Unused synthetic hair can be returned after opening; sealed hair-care products opened after delivery cannot.
 - [About, delivery and FAQ](${SITE_URL}/en/about)
