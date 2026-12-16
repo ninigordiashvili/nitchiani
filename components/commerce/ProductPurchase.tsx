@@ -174,7 +174,7 @@ export function ProductPurchase({
       {lowStock !== null ? <LowStockNotice count={lowStock} /> : null}
 
       <div ref={inlineCtaRef} className="flex items-stretch gap-3">
-        <div className="flex items-center rounded-md border border-black/15">
+        <div className="flex items-center rounded-full border border-black/15">
           <button
             type="button"
             aria-label={tNav("decreaseQuantity")}
@@ -236,7 +236,7 @@ export function ProductPurchase({
                   href={c.href}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="flex h-10 items-center justify-center gap-1.5 rounded-md border border-black/15 bg-white px-1 text-[12px] font-medium transition-colors hover:border-black/40"
+                  className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-black/15 bg-white px-1 text-[12px] font-medium transition-colors hover:border-black/40"
                 >
                   <span className="flex-shrink-0 text-[var(--color-brand-maroon)]">{c.icon}</span>
                   <span className="truncate">{c.label}</span>

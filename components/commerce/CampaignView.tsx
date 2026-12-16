@@ -68,7 +68,7 @@ export function CampaignView({
       {coupon ? (
         <div className="container-shop mt-6">
           <div
-            className="flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-xs"
+            className="flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs"
             style={{
               background:
                 "color-mix(in oklab, var(--color-brand-maroon) 8%, transparent)",

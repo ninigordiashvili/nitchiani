@@ -64,14 +64,18 @@ export function MobileMenuDrawer({
         role="dialog"
         aria-modal="true"
         aria-label={t("menu")}
-        className="absolute top-0 left-0 flex h-full w-[88%] max-w-sm flex-col transition-transform duration-200"
+        className="absolute top-[calc(0.5rem+env(safe-area-inset-top))] bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-2 flex w-[calc(100%-1rem)] sm:max-w-sm flex-col overflow-hidden rounded-3xl transition-transform duration-200"
         style={{
-          background: "var(--surface)",
+          background: "color-mix(in oklab, var(--surface) 97%, transparent)",
+          backdropFilter: "blur(24px) saturate(1.5)",
+          WebkitBackdropFilter: "blur(24px) saturate(1.5)",
+          border: "1px solid rgba(255,255,255,0.65)",
+          boxShadow: "0 8px 28px -8px rgba(13,13,13,0.28), 0 1px 0 rgba(255,255,255,0.7) inset",
           transform: open
             ? dragOffset < 0
               ? `translateX(${dragOffset}px)`
               : "translateX(0)"
-            : "translateX(-100%)",
+            : "translateX(calc(-100% - 16px))",
           // Match the cart drawer: disable transition during drag so the drawer tracks
           // the finger 1:1, then snap back via the original transition on release.
           ...(dragOffset < 0 ? { transition: "none" } : {}),

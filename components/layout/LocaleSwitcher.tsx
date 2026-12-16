@@ -24,8 +24,8 @@ const LANGUAGE_LABELS: Record<Locale, string> = {
 };
 
 const CURRENCY_LABELS: Record<Currency, string> = {
-  GEL: "Georgian Lari",
-  USD: "US Dollar",
+  GEL: "Lari",
+  USD: "Dollar",
 };
 
 export function LocaleSwitcher({ locale }: { locale: Locale }) {
@@ -60,7 +60,7 @@ export function LocaleSwitcher({ locale }: { locale: Locale }) {
         aria-expanded={open}
         aria-haspopup="true"
         aria-label={`${t("language")} · ${t("currency")}`}
-        className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-md px-2 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-black/5"
+        className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-black/5"
       >
         <span>{locale}</span>
         <ChevronDown
@@ -75,10 +75,14 @@ export function LocaleSwitcher({ locale }: { locale: Locale }) {
       {open ? (
         <div
           role="menu"
-          className="absolute top-full right-0 z-50 mt-2 w-56 overflow-hidden rounded-lg"
+          // Compact, and the same glass as the mobile tab bar and the cookie banner.
+          className="absolute top-full right-0 z-50 mt-2 w-44 overflow-hidden rounded-2xl border"
           style={{
-            background: "var(--surface-elevated)",
-            boxShadow: "0 4px 24px var(--border-soft), 0 0 0 1px var(--border-soft)",
+            background: "color-mix(in oklab, var(--surface) 97%, transparent)",
+            backdropFilter: "blur(24px) saturate(1.5)",
+            WebkitBackdropFilter: "blur(24px) saturate(1.5)",
+            borderColor: "rgba(255,255,255,0.65)",
+            boxShadow: "0 8px 28px -8px rgba(13,13,13,0.28), 0 1px 0 rgba(255,255,255,0.7) inset",
           }}
         >
           <Section label={t("language")}>
@@ -127,7 +131,7 @@ function Section({
 }) {
   return (
     <div className="p-1">
-      <p className="px-3 pt-2 pb-1 text-[10px] font-medium uppercase tracking-[0.16em] opacity-60">
+      <p className="px-2.5 pt-1.5 pb-0.5 text-[10px] font-medium uppercase tracking-[0.16em] opacity-60">
         {label}
       </p>
       {children}
@@ -152,15 +156,15 @@ function Option({
       role="menuitemradio"
       aria-checked={active}
       onClick={onClick}
-      className="flex w-full cursor-pointer items-center justify-between rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-black/5"
+      className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-[13px] transition-colors hover:bg-black/5"
     >
-      <span className="flex flex-col">
-        <span className={cn("leading-tight", active && "font-medium")}>{primary}</span>
-        <span className="text-[11px] tabular-nums opacity-60">{secondary}</span>
+      <span className="flex min-w-0 items-baseline gap-1.5">
+        <span className={cn("truncate leading-tight", active && "font-medium")}>{primary}</span>
+        <span className="flex-shrink-0 text-[10px] tabular-nums opacity-55">{secondary}</span>
       </span>
       {active ? (
         <Check
-          size={14}
+          size={13}
           className="flex-shrink-0"
           style={{ color: "var(--color-brand-maroon)" }}
         />

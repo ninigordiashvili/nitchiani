@@ -26,7 +26,6 @@ export function LowStockNotice({ count, className }: { count: number; className?
         <span className="relative inline-flex h-2 w-2 rounded-full" style={{ background: "var(--color-brand-maroon)" }} />
       </span>
       <span className="font-semibold">{t("lowStockTitle", { count })}</span>
-      <span className="opacity-75">· {t("lowStockHint")}</span>
     </p>
   );
 }

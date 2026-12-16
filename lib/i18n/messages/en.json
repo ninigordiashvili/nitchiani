@@ -138,7 +138,6 @@
     "productDetails": "Product details",
     "specifications": "Specifications",
     "lowStockTitle": "{count, plural, one {Only 1 left in stock} other {Only # left in stock}}",
-    "lowStockHint": "Order soon, before it sells out.",
     "lowStockBadge": "{count, plural, one {Only 1 left} other {Only # left}}",
     "deliveryTitle": "Delivery across Georgia",
     "pickupTitle": "Free pickup in Tbilisi",

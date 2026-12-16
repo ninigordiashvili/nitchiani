@@ -1,6 +1,7 @@
 "use client";
 
 import { Heart, Home, Search, ShoppingBag } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/lib/i18n/routing";
 import { useCart } from "@/lib/cart/store";
@@ -40,55 +41,78 @@ export function BottomNav() {
 
   const effectiveHidden = overlays.pdpCtaActive;
 
-  const isActive = (href: string) =>
+  const routeActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
+  // The tab the finger just chose, until the page has actually changed. The capsule slides to
+  // it on the tap rather than after the next page has loaded, so the bar answers at once even
+  // when the page behind it takes a moment.
+  const [tapped, setTapped] = useState<string | null>(null);
+  useEffect(() => setTapped(null), [pathname]);
+  const current = tapped ?? (routeActive("/") ? "/" : routeActive("/wishlist") ? "/wishlist" : null);
+  const isActive = (href: string) => current === href;
+  const slot = current === "/" ? 0 : current === "/wishlist" ? 1 : null;
+
   return (
+    // A floating glass pill, icons only — the shape Instagram's newest tab bar has. The wrapper
+    // spans the width but lets taps through, so only the pill itself catches them; the labels
+    // moved to `aria-label` and the active tab is told apart by a filled icon in a soft capsule.
     <nav
       aria-label={t("menu")}
       aria-hidden={effectiveHidden}
-      className="sm:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-5 sm:hidden"
       style={{
-        position: "fixed",
-        left: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 30,
-        // Respect iOS safe area on devices with a home indicator
-        paddingBottom: "env(safe-area-inset-bottom)",
-        background: "color-mix(in oklab, var(--surface) 96%, transparent)",
-        backdropFilter: "blur(8px)",
-        borderTop: "1px solid rgba(13,13,13,0.08)",
-        transform: effectiveHidden ? "translateY(100%)" : "translateY(0)",
+        paddingBottom: "calc(env(safe-area-inset-bottom) + 10px)",
+        transform: effectiveHidden ? "translateY(calc(100% + 16px))" : "translateY(0)",
         transition: "transform 0.25s var(--ease-brand)",
         willChange: "transform",
       }}
     >
-      <ul className="grid grid-cols-4">
+      <ul
+        className="pointer-events-auto relative mx-auto grid max-w-[22rem] grid-cols-4 gap-1 rounded-full border p-1.5"
+        style={{
+          background: "color-mix(in oklab, var(--surface) 97%, transparent)",
+          backdropFilter: "blur(24px) saturate(1.5)",
+          WebkitBackdropFilter: "blur(24px) saturate(1.5)",
+          borderColor: "rgba(255,255,255,0.65)",
+          boxShadow: "0 8px 28px -8px rgba(13,13,13,0.28), 0 1px 0 rgba(255,255,255,0.7) inset",
+        }}
+      >
+        {/* The sliding capsule behind the active tab. One element that moves, not a background
+            that switches, so changing tab reads as travel. Search and Bag open overlays and
+            are never "current", so it fades out instead of pointing at them. */}
+        <span
+          aria-hidden="true"
+          className="absolute top-1.5 left-1.5 h-11 rounded-full bg-[var(--color-brand-maroon)]/12 transition-[transform,opacity] duration-300 ease-[var(--ease-brand)]"
+          style={{
+            width: "calc((100% - 12px - 12px) / 4)",
+            transform: `translateX(calc(${slot ?? 0} * (100% + 4px)))`,
+            opacity: slot === null ? 0 : 1,
+          }}
+        />
         <NavItem
           href="/"
-          icon={<Home size={20} />}
+          icon={<Home size={22} fill={isActive("/") ? "currentColor" : "none"} strokeWidth={isActive("/") ? 2 : 1.75} />}
           label={t("home")}
           active={isActive("/")}
+          onTap={() => setTapped("/")}
         />
         <NavItem
           href="/wishlist"
-          icon={<Heart size={20} />}
+          icon={<Heart size={22} fill={isActive("/wishlist") ? "currentColor" : "none"} strokeWidth={isActive("/wishlist") ? 2 : 1.75} />}
           label={t("wishlist")}
           active={isActive("/wishlist")}
           badge={wishlist.count}
+          onTap={() => setTapped("/wishlist")}
         />
         <li>
           <button
             type="button"
             onClick={() => overlays.setSearchOpen(true)}
-            className="flex w-full cursor-pointer flex-col items-center justify-center gap-0.5 py-2 transition-colors"
+            className={tabClass(false)}
             aria-label={t("search")}
           >
-            <span className="relative">
-              <Search size={20} />
-            </span>
-            <span className="text-[10px] tracking-[0.05em]">{t("search")}</span>
+            <Search size={22} strokeWidth={1.75} />
           </button>
         </li>
         <li>
@@ -96,18 +120,16 @@ export function BottomNav() {
             type="button"
             onClick={() => cart.setOpen(true)}
             className={cn(
-              "flex w-full cursor-pointer flex-col items-center justify-center gap-0.5 py-2 transition-colors",
-              // Carrying something is a state worth showing, not just counting: the whole
-              // slot takes the brand colour so it reads at a glance, mid-scroll, without
-              // having to find and parse a 10px badge.
-              cart.totalQuantity > 0
-                ? "text-[var(--color-brand-maroon)]"
-                : "text-[var(--color-brand-ink)]",
+              tabClass(false),
+              // Carrying something is a state worth showing, not just counting: the slot takes
+              // the brand colour so it reads at a glance, mid-scroll, without having to find
+              // and parse a badge.
+              cart.totalQuantity > 0 && "text-[var(--color-brand-maroon)]",
             )}
             aria-label={t("cart")}
           >
             <span className="relative">
-              <ShoppingBag size={20} />
+              <ShoppingBag size={22} strokeWidth={1.75} />
               {cart.totalQuantity > 0 ? (
                 <CountBadge
                   count={cart.totalQuantity}
@@ -116,11 +138,18 @@ export function BottomNav() {
                 />
               ) : null}
             </span>
-            <span className="text-[10px] tracking-[0.05em]">{t("cart")}</span>
           </button>
         </li>
       </ul>
     </nav>
+  );
+}
+
+/** One tab: a 44px-tall pill-shaped target; the active one takes the brand colour. */
+function tabClass(active: boolean) {
+  return cn(
+    "relative flex h-11 w-full cursor-pointer items-center justify-center rounded-full transition-colors",
+    active ? "text-[var(--color-brand-maroon)]" : "text-[var(--color-brand-ink)] active:bg-black/5",
   );
 }
 
@@ -130,22 +159,25 @@ function NavItem({
   label,
   active,
   badge,
+  onTap,
 }: {
   href: string;
   icon: React.ReactNode;
   label: string;
   active: boolean;
   badge?: number;
+  onTap: () => void;
 }) {
   return (
     <li>
       <Link
         href={href}
+        // Fetched while the tab is on screen, so tapping it opens a page that is already here.
+        prefetch
+        onClick={onTap}
+        aria-label={label}
         aria-current={active ? "page" : undefined}
-        className={cn(
-          "flex flex-col items-center justify-center gap-0.5 py-2 transition-colors",
-          active ? "text-[var(--color-brand-maroon)]" : "text-[var(--color-brand-ink)]",
-        )}
+        className={tabClass(active)}
       >
         <span className="relative">
           {icon}
@@ -153,9 +185,7 @@ function NavItem({
             <CountBadge count={badge} className="-top-1.5 -right-2" />
           ) : null}
         </span>
-        <span className="text-[10px] tracking-[0.05em]">{label}</span>
       </Link>
     </li>
   );
 }
-

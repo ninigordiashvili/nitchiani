@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
 import { BLUR_DATA_URL, distinctImages, variantPhotos } from "@/lib/images";
-import { useCart } from "@/lib/cart/store";
+import { useCartOpen } from "@/lib/cart/store";
 import { useFocusTrap } from "@/lib/ui/use-focus-trap";
 import { useOverlays } from "@/lib/ui/overlays";
 import { useQuickView } from "@/lib/ui/quick-view";
@@ -35,7 +35,7 @@ export function QuickViewModal() {
   const t = useTranslations();
   const quickView = useQuickView();
   const overlays = useOverlays();
-  const cart = useCart();
+  const cartOpen = useCartOpen();
   const product = quickView.product;
   const open = product !== null;
   const { dragOffset, handlers } = useSwipeDismiss({
@@ -88,8 +88,8 @@ export function QuickViewModal() {
   // and back in view the moment the drawer shut.
   const closeQuickView = quickView.close;
   useEffect(() => {
-    if (cart.open) closeQuickView();
-  }, [cart.open, closeQuickView]);
+    if (cartOpen) closeQuickView();
+  }, [cartOpen, closeQuickView]);
 
   // Body scroll lock + ESC handler.
   useEffect(() => {
@@ -247,7 +247,7 @@ export function QuickViewModal() {
                   overflows its scroll box pushes its first child past the top edge, where no
                   amount of scrolling reaches it. Safe centring gives up and aligns to the
                   start once the content no longer fits. */}
-              <div className="flex flex-col justify-center-safe p-5 sm:h-full sm:overflow-y-auto sm:p-7 sm:pt-14">
+              <div className="flex flex-col justify-center-safe px-5 pt-3 pb-3 sm:h-full sm:overflow-y-auto sm:p-7 sm:pt-14">
                 {product.productType ? (
                   <p className="label-eyebrow mb-2">{product.productType}</p>
                 ) : (
@@ -255,7 +255,7 @@ export function QuickViewModal() {
                   // title row — and the heart on it — rides 24px higher for those products only,
                   // leaving 18px to the close button instead of 43px. Products from EchoDesk
                   // carry no productType today, so that was the common case, not the edge one.
-                  <div aria-hidden className="mb-2 h-4" />
+                  <div aria-hidden className="mb-2 hidden h-4 sm:block" />
                 )}
                 {/* Favourites sits beside the title rather than over the artwork: the heart's
                     translucent pill is designed for the tinted product cards and all but vanished
@@ -288,7 +288,7 @@ export function QuickViewModal() {
                 {/* `mt-auto` was pushing the purchase block to the foot of the panel, which on a
                     short product opened a gap under the specs. With the spec list filling that
                     space the slack reads as a layout bug rather than breathing room. */}
-                <div className="pt-5">
+                <div className="pt-3 sm:pt-5">
                   <ProductPurchase
                     product={product}
                     showSizeGuide={false}
@@ -303,7 +303,7 @@ export function QuickViewModal() {
                     quickView.closeForNavigation();
                     overlays.setSearchOpen(false);
                   }}
-                  className="group inline-flex items-center gap-1 self-center pt-4 text-xs font-medium tracking-[0.16em] uppercase opacity-80 hover:opacity-100"
+                  className="group inline-flex items-center gap-1 self-center pt-3 text-xs font-medium tracking-[0.16em] uppercase opacity-80 hover:opacity-100"
                 >
                   <span className="underline-motion">{t("product.viewFullDetails")}</span>
                   <ArrowRight size={14} />

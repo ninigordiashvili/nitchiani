@@ -83,13 +83,13 @@ export function FrequentlyBoughtTogether({
   };
 
   return (
-    <section className="container-shop mt-12">
+    <section className="container-shop mt-8">
       <p className="label-eyebrow mb-1.5">{t("frequentlyBoughtTogether")}</p>
-      <h2 className="font-display mb-5 text-2xl tracking-tight sm:text-3xl">
+      <h2 className="font-display mb-3 text-2xl tracking-tight sm:text-3xl">
         {t("fbtHeading")}
       </h2>
 
-      <div className="rounded-lg border border-black/10 p-5 sm:p-6">
+      <div className="rounded-lg border border-black/10 p-3.5 sm:p-5">
         <ul>
           {items.map((p, i) => {
             const isSelected = selected.has(p.handle);
@@ -99,7 +99,7 @@ export function FrequentlyBoughtTogether({
               <li
                 key={p.handle}
                 className={cn(
-                  "flex items-center gap-3 py-3",
+                  "flex items-center gap-3 py-2",
                   i > 0 && "border-t border-black/5",
                 )}
               >
@@ -120,13 +120,13 @@ export function FrequentlyBoughtTogether({
 
                 <Link
                   href={`/products/${p.handle}`}
-                  className="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-md bg-white"
+                  className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-md bg-white"
                 >
                   <Image
                     src={safeImageSrc(p.featuredImage.url)}
                     alt={p.featuredImage.altText}
                     fill
-                    sizes="56px"
+                    sizes="48px"
                     placeholder="blur"
                     blurDataURL={BLUR_DATA_URL}
                     className="object-contain"
@@ -155,10 +155,10 @@ export function FrequentlyBoughtTogether({
           })}
         </ul>
 
-        <div className="mt-5 flex flex-col gap-3 border-t border-black/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-2 flex flex-col gap-2.5 border-t border-black/10 pt-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-[11px] opacity-60">{t("fbtTotal")}</p>
-            <p className="font-display text-2xl tabular-nums">
+            <p className="font-display text-xl tabular-nums">
               {formatPrice({ amount: total.toFixed(2), currencyCode }, locale)}
             </p>
           </div>

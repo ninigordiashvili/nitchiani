@@ -188,7 +188,7 @@
      Maroon now hovers in as a brand reveal (and stays the colour of badges, prices,
      progress bars, etc.), keeping it precious instead of muted by overuse on every button. */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 text-sm font-medium uppercase tracking-wider transition-colors;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium uppercase tracking-wider transition-colors;
     background: var(--text-primary);
     color: var(--surface);
   }
@@ -198,7 +198,7 @@
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border px-5 py-3 text-sm font-medium uppercase tracking-wider transition-colors;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border px-5 py-3 text-sm font-medium uppercase tracking-wider transition-colors;
     border-color: var(--text-primary);
     color: var(--text-primary);
   }
@@ -370,6 +370,13 @@
 
   [aria-label="Chat prompt"] {
     bottom: calc(86px + var(--chat-lift)) !important;
+  }
+
+  /* The cookie banner takes the corner the launcher lives in; it comes back once the visitor
+     has answered. */
+  html[data-consent-open="true"] button[aria-label="Open chat"],
+  html[data-consent-open="true"] [aria-label="Chat prompt"] {
+    display: none !important;
   }
 }
 

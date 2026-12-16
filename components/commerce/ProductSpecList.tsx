@@ -33,7 +33,7 @@ export function ProductSpecList({
   return (
     <ul
       aria-label={t("specifications")}
-      className="mt-4 grid list-disc gap-1 pl-5 text-sm marker:opacity-40"
+      className="mt-3 grid list-disc gap-1 pl-5 text-sm marker:opacity-40"
     >
       {specs.map((a) => (
         <li key={a.key}>

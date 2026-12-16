@@ -74,10 +74,14 @@ export function Header({ locale }: { locale: Locale }) {
     <>
       <header
         aria-hidden={hidden}
-        className="sticky top-0 z-40 backdrop-blur-md"
+        className="sticky top-0 z-40"
         style={{
-          background: "color-mix(in oklab, var(--surface) 92%, transparent)",
-          borderBottom: "1px solid rgba(13,13,13,0.08)",
+          // The same glass as the tab bar, menus and cart, so the top and bottom of the page match.
+          background: "color-mix(in oklab, var(--surface) 97%, transparent)",
+          backdropFilter: "blur(24px) saturate(1.5)",
+          WebkitBackdropFilter: "blur(24px) saturate(1.5)",
+          borderBottom: "1px solid rgba(255,255,255,0.65)",
+          boxShadow: "0 8px 28px -12px rgba(13,13,13,0.22)",
           transform: hidden ? "translateY(-100%)" : "translateY(0)",
           transition: "transform 0.25s var(--ease-brand)",
           willChange: "transform",
