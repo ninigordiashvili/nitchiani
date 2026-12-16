@@ -26,11 +26,20 @@ import { cn } from "@/lib/utils";
  * The whole card links to the PDP; the floating `+` button adds the first available variant
  * directly, with a brief flash so the user knows it landed.
  */
+/**
+ * The suggestions for this visit, per language. The row mounts with the page — the drawer is
+ * always in the tree — and asked the server each time, so a drawer opened soon after load showed
+ * no row and then grew one, pushing the buttons below it down. Kept here, the answer is asked
+ * for once and the next mount starts with it.
+ */
+const suggestionCache = new Map<string, Product[]>();
+
 export function CartUpsellRow({ variant, title }: { variant: "drawer" | "page"; title?: string }) {
   const t = useTranslations("cart");
   const locale = useLocale() as Locale;
   const cart = useCart();
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<Product[]>(() => suggestionCache.get(locale) ?? []);
+  const [loaded, setLoaded] = useState(() => suggestionCache.has(locale));
   const rowRef = useRef<HTMLUListElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
@@ -44,10 +53,17 @@ export function CartUpsellRow({ variant, title }: { variant: "drawer" | "page"; 
   }, []);
 
   useEffect(() => {
+    if (suggestionCache.has(locale)) return;
     let cancelled = false;
-    getRecommendedProductsAction(locale, 8).then((result) => {
-      if (!cancelled) setProducts(result);
-    });
+    getRecommendedProductsAction(locale, 8)
+      .then((result) => {
+        suggestionCache.set(locale, result);
+        if (!cancelled) setProducts(result);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoaded(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -69,7 +85,13 @@ export function CartUpsellRow({ variant, title }: { variant: "drawer" | "page"; 
     return () => observer.disconnect();
   }, [isDrawer, candidates.length, updateArrows]);
 
-  if (candidates.length === 0) return null;
+  // Until the answer is in, hold the row's place with grey cards of the same size. Showing
+  // nothing and then the row moved everything under it; a placeholder that becomes the row
+  // does not. Only the drawer — the page variant sits at the end, where nothing follows it.
+  if (candidates.length === 0) {
+    if (isDrawer && !loaded) return <UpsellSkeleton title={title ?? t("upsellHeader")} />;
+    return null;
+  }
 
   const scrollByCards = (dir: 1 | -1) =>
     rowRef.current?.scrollBy({ left: dir * 2 * 124, behavior: "smooth" });
@@ -109,6 +131,23 @@ export function CartUpsellRow({ variant, title }: { variant: "drawer" | "page"; 
         {isDrawer && canNext ? (
           <RowArrow side="right" label={t("upsellNext")} onClick={() => scrollByCards(1)} />
         ) : null}
+      </div>
+    </div>
+  );
+}
+
+function UpsellSkeleton({ title }: { title: string }) {
+  return (
+    <div className="mx-4 border-t border-black/10 py-4" aria-hidden="true">
+      <p className="mb-3 text-[13px] font-semibold">{title}</p>
+      <div className="flex gap-3 overflow-hidden pb-1">
+        {Array.from({ length: 3 }, (_, i) => (
+          <div key={i} className="w-28 flex-shrink-0">
+            <div className="aspect-square animate-pulse rounded-[var(--radius-md)] bg-black/5" />
+            <div className="mt-2 h-[22px] animate-pulse rounded bg-black/5" />
+            <div className="mt-1 h-4 w-12 animate-pulse rounded bg-black/5" />
+          </div>
+        ))}
       </div>
     </div>
   );

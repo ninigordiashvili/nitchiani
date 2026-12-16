@@ -44,7 +44,18 @@ export function ensureGtag(): boolean {
     window.gtag("js", new Date());
     // <Analytics/> sends page_view itself on every navigation, so GA's automatic one would
     // double-count the landing page.
-    window.gtag("config", GA_ID, { send_page_view: false, anonymize_ip: true });
+    //
+    // The two `allow_*` flags switch off Google's advertising features. With them on, gtag
+    // also loads a pixel from www.google.<country>/ads/ga-audiences to build remarketing
+    // audiences — which the cookie banner never asks about (it covers analytics only), and
+    // which the Content-Security-Policy blocks and logs as an error on every page. Off, the
+    // request is never made, and the policy stays as tight as it is.
+    window.gtag("config", GA_ID, {
+      send_page_view: false,
+      anonymize_ip: true,
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+    });
   }
   return true;
 }

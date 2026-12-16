@@ -40,10 +40,12 @@ export function useFocusTrap(
     // putting it in the tab order).
     const firstFocusable = container.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
     if (firstFocusable) {
-      firstFocusable.focus();
+      // Without `preventScroll` the browser scrolls to the element — while the panel is still
+      // sliding in from off-screen — and drags the page sideways or up with it.
+      firstFocusable.focus({ preventScroll: true });
     } else {
       container.tabIndex = -1;
-      container.focus();
+      container.focus({ preventScroll: true });
     }
 
     const onKeyDown = (e: KeyboardEvent) => {

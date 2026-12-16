@@ -55,8 +55,10 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // Lock down powerful APIs the storefront never uses.
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+  // Lock down powerful APIs the storefront never uses. `browsing-topics` was listed too, but
+  // Chrome dropped the Topics API and now logs "Unrecognized feature" for the name on every
+  // page; with the API gone there is nothing left for it to switch off.
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
 const nextConfig: NextConfig = {
