@@ -45,9 +45,12 @@ export function StickyAddToCart({
     if (!target) return;
     const io = new IntersectionObserver(
       ([entry]) => setVisible(!entry.isIntersecting),
-      // -10% bottom margin so the bar appears slightly before the inline CTA is fully gone,
-      // avoiding a flicker when the user pauses with it half on-screen.
-      { threshold: 0, rootMargin: "0px 0px -10% 0px" },
+      // The bottom 88px of the screen is where this bar (or the tab bar it replaces) floats, so
+      // the inline button only counts as on screen while some of it is *above* that line.
+      // A button half-hidden behind the bar is not usable, and showing both at once — which
+      // a percentage margin allowed — put two Add buttons on screen together. Now one takes
+      // over exactly when the other stops being reachable, and never overlaps it.
+      { threshold: 0, rootMargin: "0px 0px -88px 0px" },
     );
     io.observe(target);
     return () => io.disconnect();
@@ -59,27 +62,35 @@ export function StickyAddToCart({
   }, [visible, setPdpCtaActive]);
 
   return (
+    // A floating glass card, inset from the edges like the tab bar it stands in for.
     <div
       aria-hidden={!visible}
       inert={!visible}
-      className="sm:hidden"
+      className="pointer-events-none px-3 sm:hidden"
       style={{
         position: "fixed",
         left: 0,
         right: 0,
         bottom: 0,
         zIndex: 35,
-        paddingBottom: "env(safe-area-inset-bottom)",
-        background: "color-mix(in oklab, var(--surface) 96%, transparent)",
-        backdropFilter: "blur(8px)",
-        borderTop: "1px solid var(--border-soft)",
-        transform: visible ? "translateY(0)" : "translateY(100%)",
+        paddingBottom: "calc(env(safe-area-inset-bottom) + 10px)",
+        transform: visible ? "translateY(0)" : "translateY(calc(100% + 16px))",
         transition: "transform 0.25s var(--ease-brand)",
         willChange: "transform",
-        pointerEvents: visible ? "auto" : "none",
       }}
     >
-      <div className="flex items-center gap-2.5 px-3 py-2.5">
+      <div
+        className="pointer-events-auto mx-auto max-w-md rounded-3xl border"
+        style={{
+          background: "color-mix(in oklab, var(--surface) 97%, transparent)",
+          backdropFilter: "blur(24px) saturate(1.5)",
+          WebkitBackdropFilter: "blur(24px) saturate(1.5)",
+          borderColor: "rgba(255,255,255,0.65)",
+          boxShadow: "0 8px 28px -8px rgba(13,13,13,0.28), 0 1px 0 rgba(255,255,255,0.7) inset",
+          pointerEvents: visible ? "auto" : "none",
+        }}
+      >
+      <div className="flex items-center gap-2.5 p-2.5">
         {/* The photo is the first thing to go on a narrow phone: the price, the bag and the
             button are what the bar is for, and none of them should be squeezed to make room. */}
         <div className="relative hidden h-12 w-10 flex-shrink-0 overflow-hidden rounded-md bg-white min-[390px]:block">
@@ -120,8 +131,9 @@ export function StickyAddToCart({
           product={product}
           variant={variant}
           quantity={quantity}
-          className="min-h-11 min-w-0 flex-1 px-3 py-2 text-center text-xs leading-tight tracking-wide"
+          className="min-h-11 min-w-0 flex-1 rounded-3xl px-3 py-2 text-center text-xs leading-tight tracking-wide"
         />
+      </div>
       </div>
     </div>
   );

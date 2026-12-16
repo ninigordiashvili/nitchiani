@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import type { Product, ProductVariant } from "@/lib/shopify/types";
 import { cn } from "@/lib/utils";
 import { shadeCode, swatchFor } from "@/lib/swatches";
@@ -34,6 +35,13 @@ export function VariantPicker({
   onSelect: (variant: ProductVariant) => void;
 }) {
   const t = useTranslations("product");
+  // Length and weight go together — a 26 cm bundle is the 200 g one, a 60 cm bundle the 300 g
+  // one — so they are marked and un-marked as a pair. Picking a value in one already brings
+  // the other with it, because they belong to the same variant. The extra here is the way out:
+  // when a product has a single length and a single weight there is nothing else to switch to,
+  // so tapping either chip again clears both, and tapping again marks both. The variant, and
+  // so the bag line, are unchanged; it is only the marking that clears.
+  const [paired, setPaired] = useState(true);
   if (
     product.options.length === 0 ||
     (product.options.length === 1 && product.options[0].values.length <= 1)
@@ -44,21 +52,24 @@ export function VariantPicker({
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-5">
       {product.options.map((option) => {
-        const selectedValue = selectedVariant.selectedOptions.find(
-          (o) => o.name === option.name,
-        )?.value;
+        const onlyOne = option.values.length === 1 && !COLOR_OPTION_RE.test(option.name);
+        const unmarked = onlyOne && !paired;
+        const selectedValue = unmarked
+          ? undefined
+          : selectedVariant.selectedOptions.find((o) => o.name === option.name)?.value;
 
         return (
           <div key={option.name} className={COLOR_OPTION_RE.test(option.name) ? "basis-full" : undefined}>
             <div className="mb-2 flex items-center justify-between gap-3">
               <p className="label-eyebrow">
                 {option.name}
-                {selectedValue ? (
+                {/* The chosen value is named in the heading for shades only, where the swatch alone
+                    does not say which one it is. A length or weight chip already shows its own
+                    number, so repeating it up here is noise. */}
+                {selectedValue && COLOR_OPTION_RE.test(option.name) ? (
                   <span className="ml-2 normal-case tracking-normal text-[var(--color-brand-ink)]">
                     · {selectedValue}
-                    {COLOR_OPTION_RE.test(option.name) && shadeCode(selectedVariant.sku)
-                      ? ` · ${shadeCode(selectedVariant.sku)}`
-                      : ""}
+                    {shadeCode(selectedVariant.sku) ? ` · ${shadeCode(selectedVariant.sku)}` : ""}
                   </span>
                 ) : null}
               </p>
@@ -140,10 +151,18 @@ export function VariantPicker({
                     key={value}
                     type="button"
                     disabled={!isAvailable && !comingSoon}
-                    onClick={() => variantForValue && onSelect(variantForValue)}
+                    onClick={() => {
+                      if (onlyOne) {
+                        setPaired((v) => !v);
+                        return;
+                      }
+                      // Choosing something marks the pair again.
+                      setPaired(true);
+                      if (variantForValue) onSelect(variantForValue);
+                    }}
                     aria-pressed={isSelected}
                     className={cn(
-                      "min-w-[3.5rem] cursor-pointer rounded-md border px-4 py-2 text-sm transition-colors",
+                      "min-w-[3.5rem] cursor-pointer rounded-full border px-4 py-2 text-sm transition-colors",
                       isSelected
                         ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--surface)]"
                         : "border-black/15 hover:border-black/40",

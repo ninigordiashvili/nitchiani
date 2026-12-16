@@ -78,7 +78,7 @@ export function NewsletterForm() {
             <button
               type="submit"
               disabled={state === "submitting"}
-              className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-md border border-white/40 px-4 py-2 text-xs font-medium uppercase tracking-wider transition-colors hover:bg-white/10 disabled:opacity-50"
+              className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-full border border-white/40 px-4 py-2 text-xs font-medium uppercase tracking-wider transition-colors hover:bg-white/10 disabled:opacity-50"
             >
               {t("subscribe")}
               <ArrowRight size={14} />

@@ -30,13 +30,17 @@ export default function imageLoader({
   // A file in /public (the category covers, the logo): resized by Netlify's Image CDN when
   // there is one, otherwise served as it is. Absolute URLs are never rewritten.
   if (src.startsWith("/")) {
-    return ON_NETLIFY
-      ? `/.netlify/images?url=${encodeURIComponent(src)}&w=${width}&q=${quality || 75}`
-      : src;
+    if (ON_NETLIFY) return `/.netlify/images?url=${encodeURIComponent(src)}&w=${width}&q=${quality || 75}`;
+    // Locally nothing resizes it, so it is the same file at every width. In development Next
+    // warns for each such image that the loader "does not implement width"; a `#w=` fragment
+    // satisfies the check and is never sent to the server. A production build keeps the bare URL.
+    return process.env.NODE_ENV === "production" ? src : `${src}#w=${width}`;
   }
   // EchoDesk photos, and anything else on another host (Instagram, placeholders): straight
   // from the source, the same URL at every width so the browser downloads a photo once.
-  // Next's dev server warns that this loader "does not implement width"; that is the point,
-  // and the warning does not exist in a production build.
-  return src;
+  // In development Next checks that a loader puts the width in its URL and warns once per
+  // image otherwise ("does not implement width"), which buried the console under dozens of
+  // identical lines. A `#w=` fragment satisfies the check and is never sent to the server, so
+  // it is the same request and the same cached file; production keeps the bare URL.
+  return process.env.NODE_ENV === "production" ? src : `${src}#w=${width}`;
 }

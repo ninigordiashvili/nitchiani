@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -30,7 +30,20 @@ export function CookieConsentBanner() {
   // Off until chosen — a pre-ticked box is not consent.
   const [analytics, setAnalytics] = useState(false);
 
-  if (hydrating || decision) return null;
+  const visible = !hydrating && !decision;
+
+  // Tells the stylesheet a banner is up, so the chat launcher — which sits in the same corner —
+  // steps aside on a phone until the visitor has answered.
+  useEffect(() => {
+    if (!visible) return;
+    const root = document.documentElement;
+    root.dataset.consentOpen = "true";
+    return () => {
+      delete root.dataset.consentOpen;
+    };
+  }, [visible]);
+
+  if (!visible) return null;
 
   const privacyLink = (chunks: React.ReactNode) => (
     <Link href="/privacy" className="underline underline-offset-2">
@@ -40,7 +53,7 @@ export function CookieConsentBanner() {
 
   // One look for both decisions, so neither is the louder button.
   const decisionButton =
-    "cursor-pointer rounded-md border border-[var(--color-brand-ink)] px-4 py-2.5 text-xs font-semibold tracking-wider uppercase transition-colors";
+    "cursor-pointer rounded-full border border-[var(--color-brand-ink)] px-4 py-2.5 text-xs font-semibold tracking-wider uppercase transition-colors";
   const filled = cn(
     decisionButton,
     "bg-[var(--color-brand-ink)] text-[var(--color-brand-cream)] hover:bg-[var(--color-brand-maroon)] hover:border-[var(--color-brand-maroon)]",
@@ -58,19 +71,28 @@ export function CookieConsentBanner() {
       role="dialog"
       aria-label={t("title")}
       aria-live="polite"
-      // Mobile: lift above the fixed BottomNav (~64px) + iOS safe-area inset so the
-      // banner doesn't sit beneath the nav. Desktop (sm+): drop close to the actual
-      // bottom edge — no BottomNav there to clear.
-      className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 px-3 pb-3 sm:bottom-3 sm:px-4 sm:pb-4"
+      // Mobile: sits just above the floating tab bar (56px pill + its 10px gap + the iOS
+      // safe-area inset, then 8px of air), lined up with it at the sides, so the two read as
+      // one stack rather than a card hovering over the page. Desktop (sm+): drop close to the
+      // actual bottom edge — no tab bar there to clear.
+      className="fixed inset-x-0 bottom-[calc(4.625rem+env(safe-area-inset-bottom))] z-30 px-5 sm:bottom-3 sm:px-4 sm:pb-4"
     >
       <div
         className={cn(
-          "mx-auto max-h-[75dvh] overflow-y-auto rounded-lg border border-black/10 p-4 shadow-lg sm:p-5",
+          "mx-auto max-h-[75dvh] overflow-y-auto rounded-2xl border p-3 sm:p-5",
+          // Same glass as the tab bar beneath it (see BottomNav), so they match.
+          panel ? "p-4" : "max-w-[22rem] sm:max-w-none",
           // Settings is a reading panel and spans the page; the three buttons alone get a card
           // that hugs them on wide screens, and the full width on a phone.
           panel ? "container-shop" : "sm:w-fit",
         )}
-        style={{ background: "var(--surface-elevated)" }}
+        style={{
+          background: "color-mix(in oklab, var(--surface) 97%, transparent)",
+          backdropFilter: "blur(24px) saturate(1.5)",
+          WebkitBackdropFilter: "blur(24px) saturate(1.5)",
+          borderColor: "rgba(255,255,255,0.65)",
+          boxShadow: "0 8px 28px -8px rgba(13,13,13,0.28), 0 1px 0 rgba(255,255,255,0.7) inset",
+        }}
       >
         {panel ? (
           <div className="space-y-4">

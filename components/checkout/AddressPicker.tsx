@@ -538,7 +538,7 @@ export function AddressPicker({
                   className={cn(
                     "inline-flex cursor-pointer items-center gap-1.5 transition-colors",
                     mustPin
-                      ? "rounded-md border px-3 py-2 text-[13px] font-medium"
+                      ? "rounded-full border px-3 py-2 text-[13px] font-medium"
                       : "text-xs underline-offset-2 opacity-80 hover:underline hover:opacity-100",
                   )}
                   style={

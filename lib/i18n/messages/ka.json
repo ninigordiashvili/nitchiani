@@ -138,7 +138,6 @@
     "productDetails": "პროდუქტის დეტალები",
     "specifications": "მახასიათებლები",
     "lowStockTitle": "{count, plural, one {დარჩენილია 1 ცალი} other {დარჩენილია # ცალი}}",
-    "lowStockHint": "შეუკვეთე, სანამ ამოიწურება.",
     "lowStockBadge": "დარჩენილია {count}ც",
     "deliveryTitle": "მიწოდება მთელ საქართველოში",
     "pickupTitle": "უფასო გატანა თბილისში",

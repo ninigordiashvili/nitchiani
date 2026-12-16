@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { Link } from "@/lib/i18n/routing";
-import { useCart } from "@/lib/cart/store";
+import { useCart, useCartOpen } from "@/lib/cart/store";
 import { isAtStockLimit } from "@/lib/cart/stock";
 import type { Locale } from "@/lib/i18n/config";
 import { formatPrice } from "@/lib/money";
@@ -30,7 +30,7 @@ export function CartDrawer({
 }) {
   const t = useTranslations();
   const cart = useCart();
-  const open = cart.open;
+  const open = useCartOpen();
   const { dragOffset, handlers } = useSwipeDismiss({
     direction: "right",
     onDismiss: () => cart.setOpen(false),
@@ -64,18 +64,23 @@ export function CartDrawer({
         role="dialog"
         aria-modal="true"
         aria-label={t("nav.cart")}
-        className="absolute top-0 right-0 flex h-full flex-col transition-transform duration-200"
+        // A floating panel, inset from the edges and rounded — the same glass as the tab bar and menus.
+        className="absolute top-[calc(0.5rem+env(safe-area-inset-top))] right-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] flex flex-col overflow-hidden rounded-3xl transition-transform duration-200"
         style={{
-          background: "var(--surface)",
+          background: "color-mix(in oklab, var(--surface) 97%, transparent)",
+          backdropFilter: "blur(24px) saturate(1.5)",
+          WebkitBackdropFilter: "blur(24px) saturate(1.5)",
+          border: "1px solid rgba(255,255,255,0.65)",
+          boxShadow: "0 8px 28px -8px rgba(13,13,13,0.28), 0 1px 0 rgba(255,255,255,0.7) inset",
           // `100vw` (not `100%`) so the drawer covers the full viewport edge — the html-level
           // `scrollbar-gutter: stable` makes ancestors ~15px narrower than the viewport, which
           // was leaving every divider inside short on the right side.
-          width: "min(100vw, 28rem)",
+          width: "min(calc(100vw - 16px), 28rem)",
           transform: open
             ? dragOffset > 0
               ? `translateX(${dragOffset}px)`
               : "translateX(0)"
-            : "translateX(100%)",
+            : "translateX(calc(100% + 16px))",
           // While dragging, disable the CSS transition so the drawer tracks the finger 1:1.
           // Releasing snaps it back via the original `transition-transform duration-200`.
           ...(dragOffset > 0 ? { transition: "none" } : {}),
@@ -151,7 +156,7 @@ export function CartDrawer({
                         </button>
                       </div>
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 rounded-md border border-black/10">
+                        <div className="flex items-center gap-2 rounded-full border border-black/10">
                           <button
                             type="button"
                             aria-label={t("nav.decreaseQuantity")}

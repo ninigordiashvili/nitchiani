@@ -95,11 +95,18 @@ type CartActions = {
   removeCoupon: () => void;
   clearCouponError: () => void;
   dismissRemovedUnavailable: () => void;
-  open: boolean;
+  /** Stable, so holding it does not re-render a component when the drawer opens. */
   setOpen: (open: boolean) => void;
 };
 
 const CartContext = createContext<(CartState & CartActions) | null>(null);
+/**
+ * Whether the drawer is open, on its own channel. It used to ride in the main context, so every
+ * component that read the cart — each product card's add button among them — re-rendered when
+ * the drawer opened or closed, and opening it on a long page felt like the page reloading.
+ * Only the drawer, and what has to close when it opens, read this.
+ */
+const CartOpenContext = createContext<boolean>(false);
 
 function computeTotals(lines: LocalCartLine[]): {
   totalQuantity: number;
@@ -562,7 +569,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       applyCoupon,
       removeCoupon,
       clearCouponError,
-      open,
       setOpen,
     }),
     [
@@ -586,11 +592,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       applyCoupon,
       removeCoupon,
       clearCouponError,
-      open,
     ],
   );
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+  return (
+    <CartContext.Provider value={value}>
+      <CartOpenContext.Provider value={open}>{children}</CartOpenContext.Provider>
+    </CartContext.Provider>
+  );
+}
+
+/** Whether the cart drawer is open. Prefer this to `useCart()` when that is all you need. */
+export function useCartOpen() {
+  return useContext(CartOpenContext);
 }
 
 export function useCart() {

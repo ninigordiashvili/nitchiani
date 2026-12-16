@@ -68,3 +68,22 @@
   for = "/:locale/products/*"
   [headers.values]
     Netlify-CDN-Cache-Control = "public, s-maxage=300, stale-while-revalidate=86400"
+
+# The home page and the wishlist are the other two places a tab in the mobile bottom bar leads.
+# Home is the heaviest page (about 165 KB of data on every visit) and was the slowest to come
+# back to, because each visit woke a function. Same 5-minute window as the pages above; named
+# per language rather than `/:locale`, which would also match /robots.txt and /sitemap.xml.
+[[headers]]
+  for = "/ka"
+  [headers.values]
+    Netlify-CDN-Cache-Control = "public, s-maxage=300, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/en"
+  [headers.values]
+    Netlify-CDN-Cache-Control = "public, s-maxage=300, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/:locale/wishlist"
+  [headers.values]
+    Netlify-CDN-Cache-Control = "public, s-maxage=300, stale-while-revalidate=86400"
