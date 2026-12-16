@@ -15,7 +15,7 @@
 
   /* Type scale — editorial-leaning. Latin fonts come first; browser falls through per-glyph
      to the Georgian Noto fonts when rendering Mkhedruli. The CSS variables are wired by
-     next/font/google in lib/fonts.ts and attached to <html> in app/layout.tsx. */
+     next/font/local in lib/fonts.ts and attached to <html> in app/layout.tsx. */
   --font-display: var(--font-latin-display), var(--font-georgian-display), serif;
   --font-sans: var(--font-latin-sans), var(--font-georgian-sans), system-ui, sans-serif;
 
