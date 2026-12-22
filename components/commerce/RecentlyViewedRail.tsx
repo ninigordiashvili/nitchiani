@@ -56,10 +56,13 @@ export function RecentlyViewedRail({
       <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 sm:mx-0 sm:scroll-px-0 sm:px-0">
         {shown.map((item) => (
           <li
-            key={item.handle}
+            key={item.variantParam ? `${item.handle}:${item.variantParam}` : item.handle}
             className="w-[140px] flex-shrink-0 snap-start"
           >
-            <Link href={`/products/${item.handle}`} className="group block">
+            <Link
+              href={item.variantParam ? `/products/${item.handle}?variant=${item.variantParam}` : `/products/${item.handle}`}
+              className="group block"
+            >
               <div className="relative aspect-square overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-card)] bg-white transition-[box-shadow,border-color] duration-300 ease-[var(--ease-brand)] group-hover:border-[var(--border-card-hover)] group-hover:shadow-[0_8px_28px_-10px_color-mix(in_oklab,var(--color-brand-maroon)_38%,transparent)]">
                 <Image
                   src={safeImageSrc(item.image.url)}

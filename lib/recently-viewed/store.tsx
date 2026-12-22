@@ -37,6 +37,8 @@ export type RecentlyViewedItem = {
    * homepage bundle picker treats `undefined` as "no signal" rather than crashing.
    */
   productTypeHandle?: string;
+  /** A card for one shade of a product (popular rail only): the product opens on that shade. */
+  variantParam?: string;
   /** ISO timestamp set when the entry was added. Optional for back-compat with older
    *  storage entries; missing values are treated as "expired" so legacy data ages out
    *  rather than living forever. */

@@ -12,6 +12,7 @@ import { UvpBanner } from "@/components/homepage/UvpBanner";
 import { BUNDLES, type Bundle } from "@/lib/bundles";
 import { getProductByHandle, getProducts } from "@/lib/shopify/client";
 import { applySort } from "@/lib/products/filter";
+import { popularCards } from "@/lib/products/popular";
 import { isEchoDeskConfigured } from "@/lib/echodesk/client";
 import { validatePromo } from "@/lib/echodesk/promo";
 import type { Locale } from "@/lib/i18n/config";
@@ -52,16 +53,8 @@ export default async function HomePage({
 
   // The rail above the grid shows what the grid doesn't, wrapping round for a small
   // catalogue — it used to be the same eight products in the same order, one section apart.
-  const popularFallback = [...orderedProducts.slice(8), ...gridProducts]
-    .slice(0, 8)
-    .map((p) => ({
-    handle: p.handle,
-    title: p.title,
-    image: p.featuredImage,
-    price: p.priceRange.min,
-    productTypeHandle: p.productTypeHandle,
-    }));
-
+  // Hand-picked products (see FEATURED_SHADES) open out into one card per shade.
+  const popularFallback = popularCards([...orderedProducts.slice(8), ...gridProducts].slice(0, 8));
 
   // Pre-fetch every candidate bundle's products in parallel server-side. The client picker
   // then selects the best fit from these based on the user's recently-viewed history,
