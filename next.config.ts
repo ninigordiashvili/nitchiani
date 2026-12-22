@@ -40,10 +40,13 @@ const csp = [
   // `*.api.echodesk.ge` covers the tenant subdomain (nitchiani.api.echodesk.ge); the bare
   // host alone does not match it, so client-side storefront calls would be blocked.
   `connect-src 'self' https://api.echodesk.ge https://*.api.echodesk.ge https://maps.googleapis.com https://places.googleapis.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com${metaOn ? " https://www.facebook.com https://connect.facebook.net" : ""}${isDev ? " ws:" : ""}`,
-  `frame-src 'self' https://echodesk.ge`,
+  // Meta's pixel falls back to a hidden iframe on www.facebook.com and posts a form to
+  // www.facebook.com/tr/ when a beacon is not possible; both are blocked without these two
+  // entries. Only that one host, and only while the pixel is switched on.
+  `frame-src 'self' https://echodesk.ge${metaOn ? " https://www.facebook.com" : ""}`,
   `frame-ancestors 'self'`,
   `base-uri 'self'`,
-  `form-action 'self'`,
+  `form-action 'self'${metaOn ? " https://www.facebook.com" : ""}`,
   `object-src 'none'`,
   `upgrade-insecure-requests`,
 ].join("; ");
