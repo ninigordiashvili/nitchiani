@@ -20,6 +20,9 @@ import type { Product } from "@/lib/shopify/types";
 import { localeAlternates } from "@/lib/seo";
 import { seoCopy } from "@/lib/seo-copy";
 
+// Rebuilt at most every five minutes, like the shop and product pages, rather than on every visit.
+export const revalidate = 300;
+
 export async function generateMetadata({
   params,
 }: {
@@ -103,7 +106,7 @@ export default async function HomePage({
                     (bp.bundle.minQuantity ?? 1),
                 0,
               );
-            const check = await validatePromo(bp.bundle.couponCode, subtotal).catch(() => null);
+            const check = await validatePromo(bp.bundle.couponCode, subtotal, 300).catch(() => null);
             return check?.valid ? bp : null;
           }),
         )

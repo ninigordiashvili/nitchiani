@@ -41,7 +41,7 @@ export const PRODUCT_CATEGORIES: Record<string, string[]> = {
   "braided__metal_ring_clasps_2_piece_set": ["hair-extensions"], // მეტალის რგოლის სამაგრით — 2 ცალი
   "star_decorated_2_piece_set": ["hair-extensions"], // ვარსკვლავის დეკორით — 2 ცალი
   "hair_accessory_metal_decorations": ["hair-extensions"], // მეტალის დეკორით
-  // Lorenti care products.
+  // Care products: Agrado leave-in spray, Lorenti wax.
   "lor-wax-08": ["hair-care"], // Gel Wax 08
   "lor-2ph": ["hair-care"], // 2 Phase conditioner
   "lor-2ph-03": ["hair-care"], // 2 Phase · keratin

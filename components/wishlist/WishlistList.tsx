@@ -20,26 +20,47 @@ import { useWishlist } from "@/lib/wishlist/store";
  *
  * Re-fetches whenever the handles array changes (add/remove from another tab/page).
  */
+/**
+ * Products already fetched this visit, by locale and handle. The page used to start from an
+ * empty skeleton on every visit and wait for the server each time, even for products seen a
+ * moment ago on the grid or in an earlier visit to this page. Now they are shown at once and
+ * refreshed behind the scenes.
+ */
+const seen = new Map<string, Product>();
+const keyOf = (locale: string, handle: string) => `${locale}:${handle}`;
+
+function fromSeen(handles: string[], locale: string): Product[] | null {
+  if (handles.length === 0) return [];
+  const found = handles.map((h) => seen.get(keyOf(locale, h)));
+  return found.every(Boolean) ? (found as Product[]) : null;
+}
+
 export function WishlistList() {
   const t = useTranslations("wishlist");
   const locale = useLocale() as Locale;
-  const { handles } = useWishlist();
-  const [products, setProducts] = useState<Product[] | null>(null);
+  const { handles, hydrated } = useWishlist();
+  const [products, setProducts] = useState<Product[] | null>(() => fromSeen(handles, locale));
 
   useEffect(() => {
+    // Until the saved list has been read, `handles` is empty and would flash the empty state.
+    if (!hydrated) return;
     if (handles.length === 0) {
       setProducts([]);
       return;
     }
+    // Show what is already known straight away, then refresh. No blanking to a skeleton when
+    // the list changes: a heart removed here should just make that card go.
+    const known = fromSeen(handles, locale);
+    if (known) setProducts(known);
     let cancelled = false;
-    setProducts(null);
     getWishlistProductsAction(handles, locale).then((res) => {
+      for (const p of res) seen.set(keyOf(locale, p.handle), p);
       if (!cancelled) setProducts(res);
     });
     return () => {
       cancelled = true;
     };
-  }, [handles, locale]);
+  }, [handles, hydrated, locale]);
 
   if (products === null) {
     return (

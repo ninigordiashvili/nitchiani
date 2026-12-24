@@ -10,6 +10,8 @@ const LEGACY_STORAGE_KEYS: string[] = ["nitchiani:wishlist:v1"];
 
 type WishlistState = {
   handles: string[];
+  /** False until the saved list has been read from this browser; `handles` is empty till then. */
+  hydrated: boolean;
   count: number;
   has: (handle: string) => boolean;
   toggle: (handle: string) => void;
@@ -86,6 +88,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<WishlistState>(
     () => ({
       handles,
+      hydrated,
       count: handles.length,
       has,
       toggle,
@@ -93,7 +96,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
       remove,
       clear,
     }),
-    [handles, has, toggle, add, remove, clear],
+    [handles, hydrated, has, toggle, add, remove, clear],
   );
 
   return <WishlistContext.Provider value={value}>{children}</WishlistContext.Provider>;

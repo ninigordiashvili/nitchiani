@@ -36,6 +36,7 @@ export type ProductVariant = {
 };
 
 export type Product = {
+  previewVariantId?: string;
   id: string;
   handle: string;
   title: string;

@@ -235,7 +235,7 @@ function UpsellCard({ product, compact }: { product: Product; compact: boolean }
             />
           </button>
         </div>
-        <p className={cn("mt-2 line-clamp-2 leading-tight", compact ? "text-[11px]" : "text-xs")}>
+        <p className={cn("mt-2 line-clamp-2 leading-tight", compact ? "text-xs" : "text-xs")}>
           {product.title}
         </p>
         <div className="mt-1">

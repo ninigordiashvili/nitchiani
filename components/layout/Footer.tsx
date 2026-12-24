@@ -10,7 +10,7 @@ import {
   WhatsAppIcon,
 } from "@/components/brand/WhatsAppIcon";
 import { Logo } from "@/components/brand/Logo";
-import { TrustStrip } from "@/components/homepage/TrustStrip";
+import { FooterTrust } from "./FooterTrust";
 import { BUSINESS, pickupAddress } from "@/lib/business";
 import { CardBrandLogos } from "@/components/commerce/CardBrandLogos";
 import { useCookieConsent } from "@/lib/ui/cookie-consent";
@@ -48,7 +48,7 @@ export function Footer() {
           payment line otherwise runs underneath — measured at 44px of overlap at 1280px.
           `sm:pb-24` clears it with room to spare, and keeps the row's alignment intact
           instead of shunting the text sideways. */}
-      <div className="container-shop pt-10 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-24">
+      <div className="container-shop pt-10 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-24">
         {/* Newsletter signup — hidden for now. Uncomment this block (and the
             `NewsletterForm` import above) to bring it back; the divider below it
             belongs to this block, not to TrustStrip. */}
@@ -56,8 +56,7 @@ export function Footer() {
         <NewsletterForm />
         <div className="my-10 border-t border-white/10" />
         */}
-        <TrustStrip tone="dark" />
-        <div className="my-10 border-t border-white/10" />
+        <FooterTrust />
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Centred on mobile where it's the full width of the column and reads as a
               masthead; left-aligned from sm up where it sits in a grid beside the link lists. */}
@@ -156,7 +155,7 @@ export function Footer() {
             <p className="label-eyebrow mb-4 text-[var(--color-brand-silver)]">
               {t("footer.shop")}
             </p>
-            <ul className="space-y-2 text-sm opacity-80">
+            <ul className="space-y-2 text-sm opacity-80 max-[374px]:[overflow-wrap:anywhere]">
               {CATEGORIES.map((c) => (
                 <li key={c.handle}>
                   <Link href={`/shop/${c.handle}`} className="group">
@@ -171,7 +170,7 @@ export function Footer() {
             <p className="label-eyebrow mb-4 text-[var(--color-brand-silver)]">
               {t("footer.help")}
             </p>
-            <ul className="space-y-2 text-sm opacity-80">
+            <ul className="space-y-2 text-sm opacity-80 max-[374px]:[overflow-wrap:anywhere]">
               <li><Link href="/about" className="group"><span className="underline-motion">{t("nav.about")}</span></Link></li>
               {/* <li><Link href="/contact">{t("nav.contact")}</Link></li> */}
               <li><Link href="/order-status" className="group"><span className="underline-motion">{t("nav.orderStatus")}</span></Link></li>

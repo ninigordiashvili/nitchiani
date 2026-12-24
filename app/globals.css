@@ -208,7 +208,7 @@
   }
 
   .label-eyebrow {
-    @apply text-[11px] font-medium uppercase tracking-[0.18em];
+    @apply text-xs font-medium uppercase tracking-[0.18em];
     /* Darker than --color-brand-silver-2 (#8a8e92), which on the cream page measured 2.9:1 —
        under the 4.5:1 small text needs. This is 5.3:1 and still reads as a quiet label. Dark
        sections set their own light colour on top. */
@@ -349,14 +349,14 @@
    breaks. Same fragility already noted in `lib/ui/chat-widget.ts`.
 
    `--chat-lift` is the delta from the launcher's native 20px up to the clearance the rest
-   of the app uses for the BottomNav (`4.5rem + safe-area`, matching ContactFloater and the
+   of the app uses for the BottomNav (`5.3rem + safe-area`, matching ContactFloater and the
    cookie banner). Applying one delta to all three keeps their relative spacing intact, and
    the panel's max-height shrinks by the same amount so lifting it can't push it off-screen.
 
    Scoped below 640px only: the bottom nav is `sm:hidden`, so desktop keeps stock offsets. */
 @media (max-width: 639px) {
   :root {
-    --chat-lift: calc(4.5rem + env(safe-area-inset-bottom) - 20px);
+    --chat-lift: calc(5.3rem + env(safe-area-inset-bottom) - 20px);
   }
 
   button[aria-label="Open chat"] {

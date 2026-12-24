@@ -17,17 +17,19 @@ import { BankLogo, type Bank } from "@/components/commerce/BankLogo";
 import { CardBrandLogos } from "@/components/commerce/CardBrandLogos";
 import {
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
   Banknote,
   X,
   Check,
   CreditCard,
   Loader2,
+  MapPin,
   Minus,
+  Phone,
   Plus,
   RefreshCw,
   ShieldCheck,
+  Store,
   Trash2,
   Truck,
   Wallet,
@@ -50,6 +52,9 @@ import type { DeliveryChoice } from "@/lib/echodesk/shipping";
 import type { EchoDeskStoreConfig } from "@/lib/echodesk/types";
 import { ClarifyDetailsModal } from "@/components/checkout/ClarifyDetailsModal";
 import { getShippingQuoteAction } from "@/app/actions/shipping";
+import { courierTime } from "@/lib/checkout/couriers";
+import { cityName, GEORGIAN_CITIES } from "@/lib/checkout/georgian-cities";
+import { nameInScript } from "@/lib/checkout/person-name";
 import { quoteItems, type ShippingResolution } from "@/lib/echodesk/shipping";
 import { PhoneInput } from "@/components/commerce/PhoneInput";
 
@@ -65,29 +70,32 @@ type Translate = ReturnType<typeof useTranslations>;
  * be delivered to, and demanding an address from them only invents one nobody will use.
  */
 const buildCheckoutSchema = (t: Translate, { pickup }: { pickup: boolean }) => z.object({
-  firstName: z.string().min(1, t("checkout.validation.required")),
+  firstName: z.string().trim().min(1, t("checkout.validation.required")),
   // Required: EchoDesk rejects an order without it ("Missing required fields: last_name"),
   // so leaving it optional here only moves the failure to the last step of checkout.
-  lastName: z.string().min(1, t("checkout.validation.required")),
+  lastName: z.string().trim().min(1, t("checkout.validation.required")),
   // Canonical E.164 phone. `+` followed by 7–15 digits, leading digit 1–9. The PhoneInput
   // component now accepts diaspora numbers (US/UK/DE/IL/TR/FR/IT/ES/RU) in addition to
   // Georgia (+995), so the schema is loosened to the generic E.164 shape. The PhoneInput
   // itself clamps each country's local digits length, so an obviously-broken value can't
   // get this far.
-  phone: z.string().regex(/^\+[1-9]\d{6,14}$/, t("checkout.validation.phone")),
+  phone: z.string({ required_error: t("checkout.validation.phone") })
+    .regex(/^\+[1-9]\d{6,14}$/, t("checkout.validation.phone"))
+    .refine((v) => !v.startsWith("+995") || v.length === 13, t("checkout.validation.phone")),
   // Required for the same reason as the surname: EchoDesk's guest checkout lists `email`
   // among its required fields and rejects the order without one. Asking here costs a field;
   // not asking cost the whole order, after the shopper had filled the form in.
   email: z
     .string()
+    .trim()
     .min(1, t("checkout.validation.required"))
     .email(t("checkout.validation.email")),
-  address: pickup ? z.string().optional() : z.string().min(3, t("checkout.validation.address")),
+  address: pickup ? z.string().optional() : z.string({ required_error: t("checkout.validation.address") }).trim().min(3, t("checkout.validation.address")),
   // Coordinates from the Places picker or a dragged map pin. Optional throughout: many
   // Tbilisi buildings aren't in Places, and typed-only addresses must still check out.
   lat: z.number().optional(),
   lng: z.number().optional(),
-  city: pickup ? z.string().optional() : z.string().min(1, t("checkout.validation.required")),
+  city: pickup ? z.string().optional() : z.string({ required_error: t("checkout.validation.required") }).trim().min(1, t("checkout.validation.required")),
   notes: z.string().optional(),
   // Marketing consent, and nothing else, is what this tick covers. It is deliberately NOT
   // required to place an order and NOT pre-ticked: we are the controller, so the lawfulness of
@@ -95,7 +103,6 @@ const buildCheckoutSchema = (t: Translate, { pickup }: { pickup: boolean }) => z
   // buying — or that the shopper never actively gave — is not a consent. The delivery
   // transfers themselves need no tick; they are contract performance, and the disclosure above
   // the submit button is what informs the shopper of them.
-  marketingConsent: z.boolean().optional(),
   paymentMethod: z.enum(["bank_transfer", "cod", "bog_card", "tbc_card"]),
 });
 type CheckoutInput = z.infer<ReturnType<typeof buildCheckoutSchema>>;
@@ -187,6 +194,7 @@ export function CheckoutForm({
    * the same endpoint with the same address, so they agree.
    */
   const [shipping, setShipping] = useState<ShippingResolution>({ status: "unpriced" });
+  const [waitingForQuote, setWaitingForQuote] = useState(false);
 
   /**
    * The delivery method the shopper picked. Defaults to the shop's first, which is what the
@@ -246,7 +254,6 @@ export function CheckoutForm({
       // No city is pre-filled. A value the shopper did not choose is one they have to
       // notice and clear, and it silently ships every unread order to the capital.
       paymentMethod: defaultPaymentMethod,
-      marketingConsent: false,
     },
   });
 
@@ -255,13 +262,18 @@ export function CheckoutForm({
   // the form's other state (errors, dirty flags reset cleanly).
   useEffect(() => {
     const saved = loadSavedContact();
-    if (!saved) return;
+    // Most orders go to Tbilisi, so the city starts there rather than empty; choosing a place
+    // on the map, or typing another city, replaces it. Collection needs no city at all.
+    const tbilisi = GEORGIAN_CITIES.find((c) => c.en === "Tbilisi");
+    const defaultCity = tbilisi ? cityName(tbilisi, locale) : "";
+    if (!saved) {
+      if (defaultCity) setValue("city", defaultCity);
+      return;
+    }
     reset({
       ...saved,
       paymentMethod: defaultPaymentMethod,
-      // Never restored from the last order. A marketing consent has to be given afresh each
-      // time it is relied on, and a box the shopper finds already ticked is not a consent.
-      marketingConsent: false,
+      city: saved.city || defaultCity,
     });
     // Mount-only on purpose: re-running when `defaultPaymentMethod` changes would overwrite
     // whatever the shopper has typed, and the shop's payment settings don't change mid-visit.
@@ -313,25 +325,30 @@ export function CheckoutForm({
   const latValue = watch("lat");
   const lngValue = watch("lng");
   const subtotalAmount = cart.subtotal.amount;
+  const items = useMemo(() => quoteItems(cart.lines), [cart.lines]);
+  const pin = useMemo(() => latValue != null && lngValue != null
+    ? { lat: latValue, lng: lngValue } : null, [latValue, lngValue]);
 
   useEffect(() => {
-    // The address is typed a character at a time and the quote is a network round trip, so
-    // wait for a pause rather than asking on every keystroke.
+    // Invalidate the previous price immediately, including during the debounce.
+    let stale = false;
+    setShipping({ status: "unpriced" });
+    setQuoting(false);
+    const street = addressValue?.trim() ?? "";
+    const city = cityValue?.trim() ?? "";
+    const ready = !isPickup && items.length > 0 && !!street && !!city;
+    setWaitingForQuote(ready);
+    if (!ready) return;
     const timer = setTimeout(() => {
-      const items = quoteItems(cart.lines);
-      if (items.length === 0 || !addressValue?.trim() || !cityValue?.trim()) {
-        setShipping({ status: "unpriced" });
-        setQuoting(false);
-        return;
-      }
       setQuoting(true);
       void getShippingQuoteAction(
         locale,
         Number.parseFloat(subtotalAmount),
-        { street: addressValue, city: cityValue, lat: latValue, lng: lngValue },
+        { street, city, lat: latValue, lng: lngValue },
         items,
       )
         .then((r) => {
+          if (stale) return;
           setShipping(r);
           // Keep the shopper's courier if the new quote still offers it. Clearing it meant
           // that deleting a line — or any edit that re-quotes — silently swapped their choice
@@ -343,14 +360,21 @@ export function CheckoutForm({
               : null,
           );
         })
-        .finally(() => setQuoting(false))
-        // A failed lookup shouldn't crash the page; the order route decides the charge and
-        // will refuse the order itself if delivery genuinely can't be priced.
-        .catch(() => setShipping({ status: "unpriced" }));
+        .catch(() => {
+          if (!stale) setShipping({ status: "unavailable" });
+        })
+        .finally(() => {
+          if (!stale) {
+            setQuoting(false);
+            setWaitingForQuote(false);
+          }
+        });
     }, 500);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [addressValue, cityValue, latValue, lngValue, subtotalAmount, cart.lines.length, locale, quoteAttempt, shopOpen]);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [isPickup, addressValue, cityValue, latValue, lngValue, subtotalAmount, items, locale, quoteAttempt, shopOpen]);
 
   /**
    * What the summary shows for delivery.
@@ -362,10 +386,24 @@ export function CheckoutForm({
    */
   const priced = shipping.status === "priced" ? shipping.option : null;
   const couriers = priced?.couriers ?? [];
+  const pickupLabel =
+    pickup &&
+    locale === "ka" &&
+    /sairme/i.test(pickup.address ?? "") &&
+    /\b5\b/.test(pickup.address ?? "")
+      ? "თბილისი, საირმის ქ. 5"
+      : [pickup?.address, pickup?.city].filter(Boolean).join(", ");
   const chosenCourier = couriers.find((c) => c.key === courierKey) ?? null;
   /** True while the thing standing between the shopper and the order is the delivery price. */
   const deliveryBlocked =
     !isPickup && (shipping.status === "needsLocation" || shipping.status === "unavailable");
+
+  useEffect(() => {
+    if (!deliveryBlocked) {
+      setSubmitError((error) => error === t("checkout.errors.deliveryNeedsLocation") ||
+        error === t("checkout.errors.deliveryUnavailable") ? null : error);
+    }
+  }, [deliveryBlocked, t]);
 
   const shippingAmount = (() => {
     if (isPickup) return 0;
@@ -404,11 +442,17 @@ export function CheckoutForm({
       "email",
       "address",
       "city",
-    ]);
-    if (ok) {
-      setStep(2);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    ], { shouldFocus: true });
+    if (!ok) {
+      requestAnimationFrame(() => document.querySelector("[data-invalid=true] input")?.scrollIntoView({ block: "center" }));
+      return;
     }
+    if (!isPickup && (waitingForQuote || deliveryBlocked)) {
+      addressRef.current?.scrollIntoView({ block: "center" });
+      return;
+    }
+    setStep(2);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const backToShipping = () => {
@@ -422,8 +466,11 @@ export function CheckoutForm({
     // whole form, picks a payment method, presses the button and only then learns what was
     // missing, in a message at the other end of the page. Caught here instead, next to the
     // field that fixes it and before anything is sent.
-    if (!isPickup && shipping.status === "needsLocation") {
-      setSubmitError(t("checkout.errors.deliveryNeedsLocation"));
+    if (!isPickup && waitingForQuote) return;
+    if (deliveryBlocked) {
+      setSubmitError(t(shipping.status === "needsLocation"
+        ? "checkout.errors.deliveryNeedsLocation" : "checkout.errors.deliveryUnavailable"));
+      setStep(1);
       addressRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
@@ -596,16 +643,116 @@ export function CheckoutForm({
         className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px]"
       >
         <div className="min-w-0">
-          {/* "Back to shipping" link — visible only on mobile step 2. */}
-          {step === 2 ? (
-            <button
-              type="button"
-              onClick={backToShipping}
-              className="-ml-1 mb-4 inline-flex cursor-pointer items-center gap-1.5 text-xs underline-offset-2 opacity-80 hover:underline hover:opacity-100 sm:hidden"
-            >
-              <ArrowLeft size={14} />
-              {t("checkout.backToShipping")}
-            </button>
+          {/* How the order is received, when the shop offers a choice: collection at the
+                  store, or a courier. Collection comes from the tenant's pickup settings — it
+                  is not a shipping method, so a shop can offer it without configuring one.
+
+                  Hidden entirely when there is nothing to choose between. */}
+          {pickup || delivery.length > 1 ? (
+            <fieldset className={cn("mb-6 min-w-0", step === 2 && "hidden sm:block")}>
+              <legend className="sr-only">
+                {t("checkout.receiveHow")}
+              </legend>
+              <div className="grid gap-2 sm:grid-cols-2 sm:items-stretch">
+                {delivery.map((m) => (
+                  <label
+                    key={m.methodId}
+                    className={cn(
+                      "flex cursor-pointer items-center justify-between gap-3 rounded-md border bg-white/60 px-3 py-3 text-base transition-colors",
+                      !isPickup && methodId === m.methodId
+                        ? "border-[var(--color-brand-ink)]"
+                        : "border-black/15 hover:border-black/30",
+                    )}
+                  >
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="receiveHow"
+                        className="accent-[var(--color-brand-ink)]"
+                        checked={!isPickup && methodId === m.methodId}
+                        onChange={() => {
+                          setIsPickup(false);
+                          setMethodId(m.methodId);
+                        }}
+                      />
+                      <span>
+                        {m.label}
+                        {m.estimatedDays ? (
+                          <span className="ml-1 text-sm text-stone-700">
+                            · {t("checkout.deliveryDays", { count: m.estimatedDays })}
+                          </span>
+                        ) : null}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-3">
+                      {m.price > 0 ? (
+                        <span className="tabular-nums">
+                          {formatPrice(
+                            {
+                              amount: m.price.toFixed(2),
+                              currencyCode: cart.subtotal.currencyCode,
+                            },
+                            locale,
+                          )}
+                        </span>
+                      ) : null}
+                      <Truck size={22} className="flex-shrink-0" aria-hidden />
+                    </span>
+                  </label>
+                ))}
+
+                {/* Courier stays selectable even with no flat method configured — the price
+                        then comes from the courier quote, which needs the address below. */}
+                {delivery.length === 0 ? (
+                  <label
+                    className={cn(
+                      "flex cursor-pointer items-center justify-between gap-3 rounded-md border bg-white/60 px-3 py-3 text-base transition-colors",
+                      !isPickup
+                        ? "border-[var(--color-brand-ink)]"
+                        : "border-black/15 hover:border-black/30",
+                    )}
+                  >
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="receiveHow"
+                        className="accent-[var(--color-brand-ink)]"
+                        checked={!isPickup}
+                        onChange={() => setIsPickup(false)}
+                      />
+                      <span>{t("checkout.courierDelivery")}</span>
+                    </span>
+                    <Truck size={22} className="flex-shrink-0" aria-hidden />
+                  </label>
+                ) : null}
+
+                {pickup ? (
+                  <label
+                    className={cn(
+                      "flex cursor-pointer items-center justify-between gap-3 rounded-md border bg-white/60 px-3 py-3 text-base transition-colors",
+                      isPickup
+                        ? "border-[var(--color-brand-ink)]"
+                        : "border-black/15 hover:border-black/30",
+                    )}
+                  >
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="receiveHow"
+                        className="accent-[var(--color-brand-ink)]"
+                        checked={isPickup}
+                        onChange={() => setIsPickup(true)}
+                      />
+                      <span>
+                        <span className="block">{t("checkout.pickupAtStore")}</span>
+                        <span className="block text-sm text-stone-700">{pickupLabel}</span>
+                      </span>
+                    </span>
+                    <Store size={22} className="flex-shrink-0" aria-hidden />
+                  </label>
+                ) : null}
+              </div>
+            </fieldset>
           ) : null}
 
           {/* Shipping fieldset — hidden on mobile step 2; always visible on sm+. */}
@@ -615,10 +762,10 @@ export function CheckoutForm({
                 each, where the longer input is needed. */}
             <div className="grid grid-cols-2 gap-3">
               <Field label={t("checkout.firstName")} error={errors.firstName?.message} required>
-                <input className={inputCls} autoComplete="given-name" aria-required {...register("firstName")} />
+                <input className={inputCls} autoComplete="given-name" aria-required {...register("firstName", { onChange: () => { if (errors.firstName) void trigger("firstName"); } })} />
               </Field>
               <Field label={t("checkout.lastName")} required error={errors.lastName?.message}>
-                <input className={inputCls} autoComplete="family-name" {...register("lastName")} />
+                <input className={inputCls} autoComplete="family-name" {...register("lastName", { onChange: () => { if (errors.lastName) void trigger("lastName"); } })} />
               </Field>
               <Field label={t("checkout.phone")} error={errors.phone?.message} required className="col-span-2 sm:col-span-1">
                 <Controller
@@ -627,7 +774,8 @@ export function CheckoutForm({
                   render={({ field }) => (
                     <PhoneInput
                       value={field.value}
-                      onChange={field.onChange}
+                      onChange={(v) => setValue("phone", v, { shouldValidate: !!errors.phone })}
+                      ref={field.ref}
                       onBlur={field.onBlur}
                       aria-invalid={errors.phone ? true : undefined}
                       aria-required
@@ -636,7 +784,7 @@ export function CheckoutForm({
                 />
               </Field>
               <Field label={t("checkout.email")} error={errors.email?.message} required className="col-span-2 sm:col-span-1">
-                <input className={inputCls} type="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-required {...register("email")} />
+                <input className={inputCls} type="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-required {...register("email", { onChange: () => { if (errors.email) void trigger("email"); } })} />
               </Field>
             </div>
           </fieldset>
@@ -645,8 +793,8 @@ export function CheckoutForm({
               memory; this one needs the map, and mixing them made one long block where the
               pin — the only field a courier actually navigates by — read as one more optional
               line among six. */}
-          <fieldset className={cn("mb-8 min-w-0", step === 2 && "hidden sm:block")}>
-            <legend className="font-display mb-4 text-xl">{t("checkout.deliverySection")}</legend>
+          <fieldset className={cn("mb-8 min-w-0 border-t border-black/10 pt-6", step === 2 && "hidden sm:block")}>
+            <legend className="sr-only">{t("checkout.deliverySection")}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
               {/* Collection needs no address, so the fields go rather than sit there as optional
                   clutter. What was typed is kept, and comes back if the shopper switches to delivery. */}
@@ -659,7 +807,8 @@ export function CheckoutForm({
                       render={({ field }) => (
                         <AddressPicker
                           value={field.value ?? ""}
-                          onChange={field.onChange}
+                          pin={pin}
+                          onChange={(v) => setValue("address", v, { shouldValidate: !!errors.address })}
                           onBlur={field.onBlur}
                           ariaInvalid={errors.address ? true : undefined}
                           // Only when the pin is what stands between the shopper and a price:
@@ -694,7 +843,13 @@ export function CheckoutForm({
                       render={({ field }) => (
                         <CityPicker
                           value={field.value ?? ""}
-                          onChange={field.onChange}
+                          onChange={(v) => {
+                            if (pin && v !== field.value) {
+                              setValue("lat", undefined);
+                              setValue("lng", undefined);
+                            }
+                            setValue("city", v, { shouldValidate: !!errors.city });
+                          }}
                           onBlur={field.onBlur}
                           ariaInvalid={errors.city ? true : undefined}
                         />
@@ -703,112 +858,8 @@ export function CheckoutForm({
                   </Field>
                 </>
               ) : null}
-              {/* How the order is received, when the shop offers a choice: collection at the
-                  store, or a courier. Collection comes from the tenant's pickup settings — it
-                  is not a shipping method, so a shop can offer it without configuring one.
-
-                  Hidden entirely when there is nothing to choose between. */}
-              {(pickup || delivery.length > 1) ? (
-                <fieldset className="min-w-0 sm:col-span-2">
-                  <legend className="mb-1.5 block text-[13px] font-medium text-[var(--color-brand-ink)]">
-                    {t("checkout.receiveHow")}
-                  </legend>
-                  <div className="grid gap-2">
-                    {delivery.map((m) => (
-                      <label
-                        key={m.methodId}
-                        className={cn(
-                          "flex cursor-pointer items-center justify-between gap-3 rounded-md border bg-white/60 px-3 py-2.5 text-sm transition-colors",
-                          !isPickup && methodId === m.methodId
-                            ? "border-[var(--color-brand-ink)]"
-                            : "border-black/15 hover:border-black/30",
-                        )}
-                      >
-                        <span className="flex items-center gap-2">
-                          <input
-                            type="radio"
-                            name="receiveHow"
-                            className="accent-[var(--color-brand-ink)]"
-                            checked={!isPickup && methodId === m.methodId}
-                            onChange={() => {
-                              setIsPickup(false);
-                              setMethodId(m.methodId);
-                            }}
-                          />
-                          <span>
-                            {m.label}
-                            {m.estimatedDays ? (
-                              <span className="ml-1 text-xs opacity-60">
-                                · {t("checkout.deliveryDays", { count: m.estimatedDays })}
-                              </span>
-                            ) : null}
-                          </span>
-                        </span>
-                        <span className="tabular-nums">
-                          {m.price > 0
-                            ? formatPrice(
-                                { amount: m.price.toFixed(2), currencyCode: cart.subtotal.currencyCode },
-                                locale,
-                              )
-                            : t("checkout.deliveryFree")}
-                        </span>
-                      </label>
-                    ))}
-
-                    {/* Courier stays selectable even with no flat method configured — the price
-                        then comes from the courier quote, which needs the address below. */}
-                    {delivery.length === 0 ? (
-                      <label
-                        className={cn(
-                          "flex cursor-pointer items-center justify-between gap-3 rounded-md border bg-white/60 px-3 py-2.5 text-sm transition-colors",
-                          !isPickup
-                            ? "border-[var(--color-brand-ink)]"
-                            : "border-black/15 hover:border-black/30",
-                        )}
-                      >
-                        <span className="flex items-center gap-2">
-                          <input
-                            type="radio"
-                            name="receiveHow"
-                            className="accent-[var(--color-brand-ink)]"
-                            checked={!isPickup}
-                            onChange={() => setIsPickup(false)}
-                          />
-                          <span>{t("checkout.courierDelivery")}</span>
-                        </span>
-                        <span className="text-xs opacity-60">{t("checkout.courierPricedByAddress")}</span>
-                      </label>
-                    ) : null}
-
-                    {pickup ? (
-                      <label
-                        className={cn(
-                          "flex cursor-pointer items-start justify-between gap-3 rounded-md border bg-white/60 px-3 py-2.5 text-sm transition-colors",
-                          isPickup
-                            ? "border-[var(--color-brand-ink)]"
-                            : "border-black/15 hover:border-black/30",
-                        )}
-                      >
-                        <span className="flex items-start gap-2">
-                          <input
-                            type="radio"
-                            name="receiveHow"
-                            className="mt-0.5 accent-[var(--color-brand-ink)]"
-                            checked={isPickup}
-                            onChange={() => setIsPickup(true)}
-                          />
-                          <span>
-                            <span className="block">{t("checkout.pickupAtStore")}</span>
-                            <span className="block text-xs opacity-60">
-                              {[pickup.address, pickup.city].filter(Boolean).join(", ")}
-                            </span>
-                          </span>
-                        </span>
-                        <span className="tabular-nums">{t("checkout.deliveryFree")}</span>
-                      </label>
-                    ) : null}
-                  </div>
-
+              {(pickup || delivery.length > 1 || couriers.length || quoting || shipping.status === "unavailable") ? (
+                <div className="min-w-0 sm:col-span-2">
                   {/* Every courier the quote priced, cheapest first. QuickShipper returns
                       several — Georgian Post, Wolt, Glovo — at different prices and speeds,
                       and which one is worth it is the shopper's call, not ours. Hidden when
@@ -880,7 +931,7 @@ export function CheckoutForm({
                       </div>
                     </div>
                   ) : !isPickup && couriers.length > 0 ? (
-                    <div className="mt-2 grid gap-2">
+                    <div className="mt-2 grid grid-cols-1 gap-2">
                       {!shopOpen ? (
                         <p className="text-xs leading-relaxed opacity-70">{t("checkout.nightCouriersNote")}</p>
                       ) : null}
@@ -929,9 +980,9 @@ export function CheckoutForm({
                                   className="h-5 w-5 flex-shrink-0 rounded object-contain"
                                 />
                               ) : null}
-                              <span className="min-w-0 truncate">
+                              <span className="min-w-0 [overflow-wrap:anywhere]">
                                 {c.name}
-                                {c.speed ? <span className="opacity-60"> · {c.speed}</span> : null}
+                                {c.speed ? <span className="opacity-60"> · {courierTime(c.speed, locale)}</span> : null}
                               </span>
                             </span>
                             <span className="flex-shrink-0 tabular-nums">
@@ -949,23 +1000,35 @@ export function CheckoutForm({
                   {/* Everything the shopper needs to actually turn up — shown only once they
                       have chosen collection, so it isn't noise for everyone else. */}
                   {isPickup && pickup ? (
-                    <div className="mt-2 rounded-md bg-black/[0.03] px-3 py-2.5 text-xs leading-relaxed">
-                      <p className="mb-1 font-medium">{t("checkout.pickupDetails")}</p>
-                      <p>{[pickup.address, pickup.city].filter(Boolean).join(", ")}</p>
+                    <div className="mt-3 rounded-md border border-[var(--color-brand-ink)]/20 bg-white px-4 py-3.5 text-sm shadow-sm">
+                      <p className="mb-2.5 text-xs font-medium tracking-[0.12em] uppercase text-[var(--color-brand-maroon)]">
+                        {t("checkout.pickupDetails")}
+                      </p>
+                      <p className="flex items-start gap-2.5 text-[15px] leading-snug font-medium">
+                        <MapPin size={18} className="mt-px flex-shrink-0 text-[var(--color-brand-maroon)]" />
+                        <span>{pickupLabel}</span>
+                      </p>
                       {/* Who to ask for, on the same line as the number to ask on. */}
                       {pickup.contact_name || pickup.phone ? (
-                        <p>
-                          {pickup.contact_name}
-                          {pickup.contact_name && pickup.phone ? " · " : null}
-                          {pickup.phone ? <span className="tabular-nums">{pickup.phone}</span> : null}
+                        <p className="mt-2.5 flex items-center gap-2.5 text-[15px] leading-snug">
+                          <Phone size={18} className="flex-shrink-0 text-[var(--color-brand-maroon)]" />
+                          <span>
+                            {pickup.contact_name ? nameInScript(pickup.contact_name, locale) : null}
+                            {pickup.contact_name && pickup.phone ? " · " : null}
+                            {pickup.phone ? (
+                              <a href={`tel:${pickup.phone.replace(/[^\d+]/g, "")}`} className="tabular-nums underline-offset-2 hover:underline">
+                                {pickup.phone}
+                              </a>
+                            ) : null}
+                          </span>
                         </p>
                       ) : null}
                       {pickup.extra_instructions ? (
-                        <p className="mt-1 opacity-70">{pickup.extra_instructions}</p>
+                        <p className="mt-2.5 border-t border-black/10 pt-2.5 text-[13px] leading-snug opacity-75">{pickup.extra_instructions}</p>
                       ) : null}
                     </div>
                   ) : null}
-                </fieldset>
+                </div>
               ) : null}
 
               {/* Collapsed by default. It is optional, five rows tall, and sat between the
@@ -1014,6 +1077,15 @@ export function CheckoutForm({
               other copy of this CTA) stacks below the form on mobile — surfacing a
               button right under the shipping fields saves the user a long scroll. */}
           {step === 1 ? (
+            <div className="mb-3 flex items-baseline justify-between border-t border-black/10 pt-3 sm:hidden">
+              <span className="text-sm opacity-70">
+                {t("cart.total")}
+                {!isPickup && !priced ? ` · ${t("checkout.withoutDelivery")}` : ""}
+              </span>
+              <span className="font-display text-xl tabular-nums">{formatPrice(displayTotal, locale)}</span>
+            </div>
+          ) : null}
+          {step === 1 ? (
             <button
               type="button"
               onClick={advanceToPayment}
@@ -1027,9 +1099,8 @@ export function CheckoutForm({
           <fieldset className={cn("min-w-0", step === 1 && "hidden sm:block")}>
             <legend className="font-display mb-4 text-xl">{t("checkout.paymentMethod")}</legend>
             <div className="space-y-3">
-              {/* The banks side by side as two cards on a phone, one under the other from sm up,
-                  where there is room for the full-width row. */}
-              <div className={cn("grid gap-3", cards.length > 1 ? "grid-cols-2 sm:grid-cols-1" : "grid-cols-1")}>
+              {/* The banks side by side as two cards, on a phone and on a desktop alike. */}
+              <div className={cn("grid gap-3", cards.length > 1 ? "grid-cols-2" : "grid-cols-1")}>
               {cards.map((c) => (
                 <PaymentOption
                   key={c.method}
@@ -1104,7 +1175,10 @@ export function CheckoutForm({
                   />
                 </div>
                 <div className="flex flex-1 flex-col gap-1">
-                  <span className="line-clamp-1 text-sm">{l.productTitle}</span>
+                  <span className="line-clamp-2 text-sm leading-snug">{l.productTitle}</span>
+                  {l.variantTitle && l.variantTitle !== "Default Title" ? (
+                    <span className="text-xs opacity-65">{l.variantTitle}</span>
+                  ) : null}
                   {/* A stepper, not a count. EchoDesk refuses an order that asks for more
                       than it has, and the message it comes back with — "only 1 left, reduce
                       the quantity" — was an instruction this page gave no way to follow: the
@@ -1115,7 +1189,7 @@ export function CheckoutForm({
                       aria-label={t("nav.decreaseQuantity")}
                       disabled={l.quantity <= 1}
                       onClick={() => cart.updateQuantity(l.variantId, l.quantity - 1)}
-                      className="flex h-6 cursor-pointer items-center justify-center px-2 disabled:cursor-not-allowed disabled:opacity-30"
+                      className="flex h-8 cursor-pointer items-center justify-center px-2.5 disabled:cursor-not-allowed disabled:opacity-30"
                     >
                       <Minus size={12} aria-hidden />
                     </button>
@@ -1127,7 +1201,7 @@ export function CheckoutForm({
                       aria-label={t("nav.increaseQuantity")}
                       disabled={isAtStockLimit(l.quantity, l.maxQuantity)}
                       onClick={() => cart.updateQuantity(l.variantId, l.quantity + 1)}
-                      className="flex h-6 cursor-pointer items-center justify-center px-2 disabled:cursor-not-allowed disabled:opacity-30"
+                      className="flex h-8 cursor-pointer items-center justify-center px-2.5 disabled:cursor-not-allowed disabled:opacity-30"
                     >
                       <Plus size={12} aria-hidden />
                     </button>
@@ -1150,9 +1224,9 @@ export function CheckoutForm({
                     type="button"
                     onClick={() => cart.removeLine(l.variantId)}
                     aria-label={t("cart.remove")}
-                    className="-mt-0.5 -mr-1 flex h-6 w-6 cursor-pointer items-center justify-center opacity-50 transition-opacity hover:opacity-100"
+                    className="-mt-2 -mr-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-70 transition hover:bg-black/5 hover:opacity-100"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={18} />
                   </button>
                 </div>
               </li>
@@ -1229,6 +1303,13 @@ export function CheckoutForm({
                 ? t("checkout.errors.deliveryNeedsLocation")
                 : t("checkout.errors.deliveryUnavailable")}
             </p>
+          ) : !isPickup ? (
+            /* Courier delivery not priced yet and nothing to report: say when the price comes,
+               so a total with no delivery in it is not read as the final one. */
+            <div className="mt-1 flex items-center justify-between text-sm">
+              <span className="opacity-70">{t("checkout.delivery")}</span>
+              <span className="text-xs opacity-70">{t("checkout.deliveryAfterAddress")}</span>
+            </div>
           ) : null}
           <div className="mt-3 flex items-center justify-between border-t border-black/10 pt-3">
             <span className="font-medium">{t("cart.total")}</span>
@@ -1282,30 +1363,6 @@ export function CheckoutForm({
               transfers are how a delivery happens at all), the checkbox is consent (optional,
               unticked, and not wired into validation). Collapsing them into one "I agree"
               would make the delivery itself look optional and the marketing look compulsory. */}
-          <div className={cn("mt-5", step === 1 && "hidden sm:block")}>
-            <p className="text-[11px] leading-relaxed opacity-65">
-              {t.rich("checkout.dataNotice", {
-                terms: (chunks) => (
-                  <Link href="/terms" className="underline underline-offset-2">
-                    {chunks}
-                  </Link>
-                ),
-                privacy: (chunks) => (
-                  <Link href="/privacy" className="underline underline-offset-2">
-                    {chunks}
-                  </Link>
-                ),
-              })}
-            </p>
-            <label className="mt-2.5 flex cursor-pointer items-start gap-2 text-[11px] leading-relaxed opacity-80">
-              <input
-                type="checkbox"
-                {...register("marketingConsent")}
-                className="mt-0.5 flex-shrink-0 accent-[var(--color-brand-ink)]"
-              />
-              <span>{t("checkout.marketingConsent")}</span>
-            </label>
-          </div>
 
           {/* Mobile step 1: "Continue to payment" advances to step 2 (no submission). */}
           <button
@@ -1323,7 +1380,7 @@ export function CheckoutForm({
           {/* Mobile step 2 + desktop: real submit. */}
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || (!isPickup && waitingForQuote)}
             onClick={(e) => {
               // Bank transfer is arranged in chat, so nothing is submitted. Caught here
               // rather than inside `onSubmit` so the shopper isn't first made to satisfy a
@@ -1353,6 +1410,28 @@ export function CheckoutForm({
 
           <div className="mt-4 flex justify-center">
             <HowItWorksButton />
+          </div>
+
+          {/* The notice sits last, below the price and the button: it is long, and beside the
+              total it read as the main thing on the page. The consent tick stays above the
+              button, since it has to be given before submitting. The notice itself is not a
+              consent, only the disclosure of who receives the data, so being below the button
+              does not change what it says. Hidden on mobile step 1 with the submit button. */}
+          <div className={cn("mt-6 border-t border-black/10 pt-4", step === 1 && "hidden sm:block")}>
+            <p className="text-xs leading-relaxed opacity-65">
+              {t.rich("checkout.dataNotice", {
+                terms: (chunks) => (
+                  <Link href="/terms" className="underline underline-offset-2">
+                    {chunks}
+                  </Link>
+                ),
+                privacy: (chunks) => (
+                  <Link href="/privacy" className="underline underline-offset-2">
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
           </div>
         </aside>
       </form>
@@ -1385,7 +1464,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label ref={ref} className={cn("block", className)}>
+    <label ref={ref} data-invalid={!!error} className={cn("block", className)}>
       {/* Sentence-case 13px form label — the editorial `label-eyebrow` (11px tracked uppercase)
           looks great as a section eyebrow but is hard to scan on a mobile form. Keep the
           eyebrow style for section headings; forms get this calmer treatment. */}
@@ -1432,7 +1511,7 @@ function PaymentTrust({ cards }: { cards: CardOption[] }) {
           ))}
         </div>
       ) : null}
-      <div className="flex items-center justify-center gap-1.5 text-[11px] opacity-60">
+      <div className="flex items-center justify-center gap-1.5 text-xs opacity-60">
         <ShieldCheck size={12} />
         <span>{t("secureCheckout")}</span>
       </div>
@@ -1450,7 +1529,7 @@ function StepBadge({
   return (
     <span
       className={cn(
-        "flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-medium tabular-nums",
+        "flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums",
         state === "active" &&
           "bg-[var(--color-brand-maroon)] text-[var(--color-brand-cream)]",
         state === "done" &&
@@ -1535,7 +1614,7 @@ function PaymentOption({
           {title}
           {comingSoonLabel ? (
             <span
-              className="rounded-full px-2 py-0.5 text-[10px] font-medium tracking-[0.08em] uppercase"
+              className="rounded-full px-2 py-0.5 text-[11px] font-medium tracking-[0.08em] uppercase"
               style={{
                 background: "color-mix(in oklab, var(--color-brand-maroon) 12%, transparent)",
                 color: "var(--color-brand-maroon)",

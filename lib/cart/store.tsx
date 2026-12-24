@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ImageRef, Money } from "../shopify/types";
 import { type Coupon, type CouponError, discountFor, findCoupon } from "./coupons";
 import { clampToStock } from "./stock";
+import { replaceCartLine, type CartLineOption } from "./replace-line";
 import { bundleForCoupon, bundleShortfall } from "../bundles";
 import { checkPromoAction } from "@/app/actions/promo";
 import { checkCartLinesAction, paymentStateAction } from "@/app/actions/cart";
@@ -44,6 +45,7 @@ export type LocalCartLine = {
   productHandle: string;
   productTitle: string;
   variantTitle: string;
+  hasOptions?: boolean;
   image: ImageRef;
   unitPrice: Money;
   quantity: number;
@@ -90,6 +92,7 @@ type CartActions = {
   canAdd: (variantId: string, maxQuantity: number | undefined) => number;
   updateQuantity: (variantId: string, quantity: number) => void;
   removeLine: (variantId: string) => void;
+  replaceLine: (variantId: string, option: CartLineOption) => boolean;
   clear: () => void;
   applyCoupon: (code: string) => Promise<boolean>;
   removeCoupon: () => void;
@@ -342,6 +345,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     );
   }, [setLines]);
 
+  const replaceLine = useCallback((variantId: string, option: CartLineOption) => {
+    let changed = false;
+    setLines((prev) => {
+      const next = replaceCartLine(prev, variantId, option);
+      changed = next !== prev;
+      return next;
+    });
+    return changed;
+  }, [setLines]);
+
   const removeLine = useCallback((variantId: string) => {
     setLines((prev) => prev.filter((l) => l.variantId !== variantId));
   }, [setLines]);
@@ -565,6 +578,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       canAdd,
       updateQuantity,
       removeLine,
+      replaceLine,
       clear,
       applyCoupon,
       removeCoupon,
@@ -588,6 +602,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       canAdd,
       updateQuantity,
       removeLine,
+      replaceLine,
       clear,
       applyCoupon,
       removeCoupon,

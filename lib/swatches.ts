@@ -27,6 +27,41 @@ export function shadeCode(sku?: string): string | null {
   const parts = sku.trim().split("_");
   // A length suffix ("…_1B_SHORT") sits after the shade code, not in place of it.
   while (parts.length > 2 && /^(short|long|medium|mini)$/i.test(parts[parts.length - 1])) parts.pop();
+  if (parts.length > 2 && /^T\d+$/i.test(parts.at(-2)!) && /^\d+\w*$/.test(parts.at(-1)!)) return parts.slice(-2).join("/");
   const tail = parts.length > 1 ? parts[parts.length - 1] : "";
   return tail || null;
+}
+
+/** Categories sold in satin, where a shade is a fabric colour rather than a hair colour. */
+const SATIN_TYPES = new Set(["durags", "bonnets"]);
+
+export function isSatinType(productTypeHandle: string | undefined): boolean {
+  return SATIN_TYPES.has(productTypeHandle ?? "");
+}
+
+const SATIN_BASES: Array<[RegExp, string]> = [
+  [/^(შავი|natural black|black)$/i, "#151515"],
+  [/^(მუქი წითელი.*|dark red.*|burgundy|ბორდო)$/i, "#6e1328"],
+  [/^(წითელი|red)$/i, "#c2171d"],
+  [/^(ელექტრიკი ლურჯი|electric blue)$/i, "#1f5bf0"],
+  [/^(მუქი ლურჯი|dark blue|navy)$/i, "#14246b"],
+  [/^(ლურჯი|blue)$/i, "#1f5bf0"],
+  [/^(ყავისფერი|brown)$/i, "#5a3320"],
+  [/^(ვარდისფერი|pink)$/i, "#f08fb0"],
+  [/^(იასამნისფერი|იისფერი|purple)$/i, "#5b2a97"],
+  [/^(ოქროსფერი|gold)$/i, "#c9a15a"],
+  [/^(თეთრი|white)$/i, "#f3f1ee"],
+  [/^(ნაცრისფერი|grey|gray)$/i, "#8c8c8f"],
+  [/^(მწვანე|green)$/i, "#0e7a4f"],
+];
+
+/**
+ * A flat fabric colour with a satin sheen — the cloth itself, not a crop of the product photo
+ * (which on a durag or bonnet is a hairline or a model's face). Null for an unlisted name, so
+ * the picker falls back to the photo rather than guess a colour.
+ */
+export function satinSwatch(name: string): string | null {
+  const base = SATIN_BASES.find(([re]) => re.test(name.trim()))?.[1];
+  if (!base) return null;
+  return `linear-gradient(135deg, color-mix(in srgb, ${base} 55%, white) 0%, ${base} 38%, color-mix(in srgb, ${base} 70%, black) 72%, color-mix(in srgb, ${base} 88%, white) 100%)`;
 }

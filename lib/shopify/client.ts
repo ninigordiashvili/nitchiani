@@ -1,3 +1,4 @@
+import { suggestQuery } from "@/lib/products/suggest";
 import { cache } from "react";
 import type { Cart, Collection, Product } from "./types";
 import {
@@ -15,7 +16,7 @@ import {
   listProducts,
 } from "../echodesk/client";
 import { categoriesFor } from "../echodesk/categories";
-import { scoreForQuery } from "../products/match";
+import { searchCatalog } from "../products/match";
 import type { Locale } from "../i18n/config";
 import { defaultLocale } from "../i18n/config";
 
@@ -85,7 +86,7 @@ export async function shopifyFetch<T>({
  * Returns `[]` when EchoDesk is unconfigured, unreachable or empty — every caller treats
  * that as "fall back to samples".
  */
-const catalog = cache(async (locale: Locale): Promise<Product[]> => {
+async function loadCatalog(locale: Locale): Promise<Product[]> {
   if (!isEchoDeskConfigured) return [];
   const page = await listProducts(200);
   const rows = page?.results ?? [];
@@ -96,6 +97,40 @@ const catalog = cache(async (locale: Locale): Promise<Product[]> => {
   // per revalidation rather than one per visitor.
   const detailed = await Promise.all(rows.map(async (p) => (await getProductById(p.id)) ?? p));
   return detailed.map((p) => adaptProduct(p, locale));
+}
+
+// During development Next bypasses its data cache, and a catalogue read is a list plus one
+// detail request per product — a couple of seconds. Coalesce reads across search keystrokes
+// and page changes, and once a copy exists keep serving it while a fresh one is fetched in the
+// background, so only the very first page load after starting the server waits. Production
+// uses Next's own data cache and never comes through here. Checkout stock checks remain live.
+const FRESH_MS = 30_000;
+const localCatalog = new Map<Locale, { until: number; data: Promise<Product[]>; rows: Product[] | null }>();
+const catalog = cache((locale: Locale) => {
+  if (process.env.NODE_ENV !== "development") return loadCatalog(locale);
+  const hit = localCatalog.get(locale);
+  if (hit && hit.until > Date.now()) return hit.rows ? Promise.resolve(hit.rows) : hit.data;
+  const refresh = () => {
+    const data = loadCatalog(locale);
+    const entry = { until: Date.now() + FRESH_MS, data, rows: hit?.rows ?? null };
+    localCatalog.set(locale, entry);
+    void data.then(
+      (rows) => {
+        if (rows.length) entry.rows = rows;
+        else if (localCatalog.get(locale) === entry) localCatalog.delete(locale);
+      },
+      () => {
+        if (localCatalog.get(locale) === entry) localCatalog.delete(locale);
+      },
+    );
+    return data;
+  };
+  // Stale but present: answer with it now, refresh behind it.
+  if (hit?.rows) {
+    refresh();
+    return Promise.resolve(hit.rows);
+  }
+  return refresh();
 });
 
 export async function getProducts(locale: Locale = defaultLocale, limit = 20): Promise<Product[]> {
@@ -113,17 +148,24 @@ export async function getProducts(locale: Locale = defaultLocale, limit = 20): P
  * ones. The shopper then sees items that cannot be bought, priced in a catalog that no longer
  * exists. So once EchoDesk answers with anything, it is the only source.
  */
-async function isLive(locale: Locale): Promise<boolean> {
-  return (await catalog(locale)).length > 0;
-}
-
 export async function getProductByHandle(
   handle: string,
   locale: Locale = defaultLocale,
 ): Promise<Product | null> {
-  if (await isLive(locale)) {
-    const live = await getProductBySlug(handle);
-    return live ? adaptProduct(live, locale) : null;
+  // Live: ask for this one product (the cached list plus one detail read) instead of building
+  // the whole catalogue, which is a detail request per product and made the first visit to
+  // each product page, after every revalidation, wait for all of them.
+  if (isEchoDeskConfigured) {
+    try {
+      const live = await getProductBySlug(handle);
+      if (live) return adaptProduct(live, locale);
+    } catch {
+      // fall through to the catalogue
+    }
+  }
+  const products = await catalog(locale);
+  if (products.length > 0) {
+    return products.find((p) => p.handle === handle) ?? null;
   }
   const raw = DUMMY_RAW_PRODUCTS.find((p) => p.handle === handle);
   return raw ? localizeProduct(raw, locale) : null;
@@ -139,9 +181,29 @@ export async function getProductsByHandles(
   locale: Locale = defaultLocale,
 ): Promise<Product[]> {
   if (handles.length === 0) return [];
-  const handleSet = new Set(handles);
-  const source = await catalog(locale);
-  const byHandle = new Map(source.filter((p) => handleSet.has(p.handle)).map((p) => [p.handle, p]));
+  // Live catalogue: read just these products. Building the whole catalogue costs one detail
+  // request per product in the shop (~100), which made every cart "Loading options" and
+  // wishlist call wait seconds; the list is cached and each detail is one small request.
+  const byHandle = new Map<string, Product>();
+  if (isEchoDeskConfigured) {
+    const live = await Promise.all(
+      [...new Set(handles)].map(async (h) => {
+        try {
+          const raw = await getProductBySlug(h);
+          return raw ? adaptProduct(raw, locale) : null;
+        } catch {
+          return null;
+        }
+      }),
+    );
+    for (const p of live) if (p) byHandle.set(p.handle, p);
+  }
+  // Anything not found that way (sample products, or a failed read) falls back to the catalogue.
+  if (byHandle.size < new Set(handles).size) {
+    const missing = new Set(handles.filter((h) => !byHandle.has(h)));
+    const source = await catalog(locale);
+    for (const p of source) if (missing.has(p.handle)) byHandle.set(p.handle, p);
+  }
   return handles.map((h) => byHandle.get(h)).filter((p): p is Product => p !== undefined);
 }
 
@@ -196,15 +258,16 @@ export async function searchProducts(
     if (products.length > 0) {
       const q = query.trim().toLowerCase();
       if (!q) return [];
-      return products
-        .map((p) => ({ p, score: scoreForQuery(p, q) }))
-        .filter((x) => x.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, limit)
-        .map((x) => x.p);
+      return searchCatalog(products, q).slice(0, limit);
     }
   }
   return findMatchingProducts(DUMMY_RAW_PRODUCTS, query, locale, limit);
+}
+
+/** The nearest real wording for a search that found nothing, or null. See `suggestQuery`. */
+export async function suggestSearch(query: string, locale: Locale = defaultLocale): Promise<string | null> {
+  const products = await catalog(locale);
+  return products.length > 0 ? suggestQuery(products, query) : null;
 }
 
 export async function getRelatedProducts(

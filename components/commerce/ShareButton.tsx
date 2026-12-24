@@ -4,6 +4,7 @@ import { Check, Share2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { useSelection, variantKey } from "./ProductSelection";
 
 /**
  * Compact share link for the PDP. Tap behaviour:
@@ -19,27 +20,29 @@ import { cn } from "@/lib/utils";
 export function ShareButton({
   title,
   url,
+  variants = 1,
   className,
 }: {
   title: string;
   url: string;
+  /** How many colours the product has; with more than one, the link names the chosen one. */
+  variants?: number;
   className?: string;
 }) {
   const t = useTranslations("product");
+  const { selected } = useSelection();
   const [copied, setCopied] = useState(false);
 
   const onClick = async () => {
-    // The address bar, not the bare path, when they match: the product page writes the chosen
-    // colour into the query (`?variant=`), and sharing a durag while looking at the red one
-    // should send the red one. Falls back to the given path on the server and anywhere the
-    // two have diverged.
+    // Always the colour on screen, even when it is the default one: the link then never leaves
+    // the recipient guessing, and it is a path (`/c/<variant>`) rather than a query so the
+    // preview a messenger builds shows this colour's picture, not the product's main one.
+    const path = variants > 1 ? `${url}/c/${encodeURIComponent(variantKey(selected))}` : url;
     const fullUrl = url.startsWith("http")
-      ? url
+      ? path
       : typeof window !== "undefined"
-        ? window.location.pathname === url
-          ? `${window.location.origin}${url}${window.location.search}`
-          : `${window.location.origin}${url}`
-        : url;
+        ? `${window.location.origin}${path}`
+        : path;
 
     if (typeof navigator !== "undefined" && "share" in navigator) {
       try {
@@ -66,7 +69,7 @@ export function ShareButton({
       onClick={onClick}
       aria-label={t("share")}
       className={cn(
-        "inline-flex cursor-pointer items-center gap-1.5 text-[11px] underline-offset-2 hover:underline",
+        "inline-flex cursor-pointer items-center gap-1.5 text-xs underline-offset-2 hover:underline",
         copied ? "opacity-100" : "opacity-70 hover:opacity-100",
         className,
       )}

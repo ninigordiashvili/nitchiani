@@ -1,5 +1,6 @@
 "use client";
 
+import { Cookie } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/lib/i18n/routing";
@@ -75,7 +76,7 @@ export function CookieConsentBanner() {
       // safe-area inset, then 8px of air), lined up with it at the sides, so the two read as
       // one stack rather than a card hovering over the page. Desktop (sm+): drop close to the
       // actual bottom edge — no tab bar there to clear.
-      className="fixed inset-x-0 bottom-[calc(4.625rem+env(safe-area-inset-bottom))] z-30 px-5 sm:bottom-3 sm:px-4 sm:pb-4"
+      className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 px-5 sm:bottom-3 sm:px-4 sm:pb-4"
     >
       <div
         className={cn(
@@ -170,8 +171,9 @@ export function CookieConsentBanner() {
             <button
               type="button"
               onClick={() => setPanel(true)}
-              className="order-last col-span-2 cursor-pointer px-2 py-2 text-xs font-semibold tracking-wider uppercase underline underline-offset-4 opacity-80 hover:opacity-100 sm:order-none sm:col-auto sm:py-2.5"
+              className="order-last col-span-2 inline-flex cursor-pointer items-center justify-center gap-1.5 px-2 py-2 text-xs font-semibold tracking-wider uppercase underline underline-offset-4 opacity-80 hover:opacity-100 sm:order-none sm:col-auto sm:py-2.5"
             >
+              <Cookie size={15} aria-hidden="true" className="flex-shrink-0 no-underline" />
               {t("settings")}
             </button>
             <button type="button" onClick={() => setDecision("accepted")} className={cn(filled, "px-2 sm:px-4")}>

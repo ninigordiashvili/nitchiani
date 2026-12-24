@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo } from "react";
+import { variantKey } from "./ProductSelection";
+import { useMemo, useState } from "react";
 import { Link } from "@/lib/i18n/routing";
 import type { Product } from "@/lib/shopify/types";
 import { BLUR_DATA_URL, distinctImages, variantPhotos } from "@/lib/images";
@@ -49,7 +50,14 @@ export function ProductCard({
   sizes?: string;
 }) {
   const quickView = useQuickView();
-  const variant = product.variants[0];
+  const initial = product.variants.find((v) => v.id === product.previewVariantId);
+  const [view, setView] = useState<{ start?: string; photo: string } | null>(null);
+  const viewed = view && view.start === initial?.id
+    ? product.variants.find((v) => v.image?.url === view.photo)
+    : undefined;
+  const preview = viewed ?? initial;
+  const choice = viewed ? { ...product, previewVariantId: viewed.id } : product;
+  const variant = preview ?? product.variants[0];
   const compareAt = variant?.compareAtPrice;
   const offPercent = discountPercent(variant?.price ?? product.priceRange.min, compareAt);
   const summary = product.reviewSummary ?? NO_REVIEWS;
@@ -60,8 +68,8 @@ export function ProductCard({
   // same file dropped — a placeholder gallery pads itself, and dots under one photo shown four
   // times read as a bug.
   const photos = useMemo(
-    () => distinctImages([...product.images, ...variantPhotos(product)]),
-    [product],
+    () => distinctImages([...(initial?.image ? [initial.image] : []), ...product.images, ...variantPhotos(product)]),
+    [product, initial?.image],
   );
   const lowStock = knownSoldOut(product.handle) ? null : lowStockCount(unitsLeft(product.variants));
 
@@ -73,12 +81,12 @@ export function ProductCard({
     // Honour modifier-/middle-clicks → let the browser take the link.
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
     e.preventDefault();
-    quickView.open(product);
+    quickView.open(choice);
   };
 
   return (
     <Link
-      href={`/products/${product.handle}`}
+      href={`/products/${product.handle}${preview ? "?variant=" + encodeURIComponent(variantKey(preview)) : ""}`}
       onClick={onCardClick}
       className="group block"
       aria-label={product.title}
@@ -90,6 +98,8 @@ export function ProductCard({
         {photos.length > 1 ? (
           // More than one shot: let them be browsed here, rather than only behind a tap.
           <CardPhotos
+            key={initial?.id ?? product.id}
+            onPhoto={(photo) => setView({ start: initial?.id, photo })}
             images={photos}
             alt={product.featuredImage.altText}
             sizes={sizes}
@@ -128,7 +138,7 @@ export function ProductCard({
           <WishlistButton handle={product.handle} />
         </div>
         <div className="absolute right-2.5 bottom-2.5">
-          <CardAddButton product={product} />
+          <CardAddButton product={choice} />
         </div>
       </div>
       <div className="pt-3 pb-1">
@@ -136,7 +146,7 @@ export function ProductCard({
             "ღრმა ტალღოვანი თმის…" tells a shopper nothing. */}
         <p className="line-clamp-2 text-sm font-medium leading-snug">{product.title}</p>
         {summary.count > 0 ? (
-          <div className="mt-1 flex items-center gap-1 text-[11px] opacity-70">
+          <div className="mt-1 flex items-center gap-1 text-xs opacity-70">
             <StarRating
               value={summary.average}
               size={11}
@@ -178,8 +188,8 @@ function Badge({
     <span
       className={
         isPercent
-          ? "px-1 py-0.5 text-[10px] font-medium"
-          : "px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em]"
+          ? "px-1 py-0.5 text-[11px] font-medium"
+          : "px-2 py-0.5 text-[11px] font-medium uppercase tracking-[0.14em]"
       }
       style={styles}
     >

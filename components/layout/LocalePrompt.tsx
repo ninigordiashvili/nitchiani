@@ -66,6 +66,12 @@ export function LocalePrompt() {
 
   if (!suggested) return null;
   const copy = PROMPT_COPY[suggested];
+  // On the Georgian site the sentence is in Georgian, with the button naming the other
+  // language in its own: a Georgian shopper whose phone happens to be set to English should
+  // not meet a banner she cannot read. (On the English site it stays in the suggested
+  // language, as the comment at the top explains.)
+  const sentence =
+    current === "ka" && suggested === "en" ? "საიტი ინგლისურადაც არის." : copy.availableIn;
 
   const persistDismissal = () => {
     try {
@@ -88,15 +94,15 @@ export function LocalePrompt() {
   return (
     <div
       role="region"
-      aria-label={copy.availableIn}
+      aria-label={sentence}
       // Laid over the top of the page rather than in the flow. It appears only after the
       // browser's language list has been read, so an in-flow bar pushed the header and the
       // whole page down ~37px a moment after first paint (Lighthouse: layout shift 0.075).
       className="absolute inset-x-0 top-0 z-[60] border-b border-black/10 shadow-sm"
       style={{ background: "var(--surface)" }}
     >
-      <div className="container-shop flex items-center justify-center gap-3 py-2 pr-9 text-center text-xs sm:pr-12">
-        <span className="opacity-80">{copy.availableIn}</span>
+      <div className="container-shop flex items-center justify-center gap-3 py-2 pr-12 text-center text-[13px] sm:pr-14">
+        <span className="opacity-80">{sentence}</span>
         <button
           type="button"
           onClick={switchLocale}
@@ -110,9 +116,9 @@ export function LocalePrompt() {
         type="button"
         onClick={dismiss}
         aria-label={copy.dismiss}
-        className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center opacity-60 hover:opacity-100 sm:right-3"
+        className="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center opacity-60 hover:opacity-100 sm:right-3"
       >
-        <X size={14} />
+        <X size={18} />
       </button>
     </div>
   );

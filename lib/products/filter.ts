@@ -101,21 +101,30 @@ function isColorGroup(name: string): boolean {
  */
 export function extractColorFacet(products: Product[]): AttributeFacet | null {
   const values = new Set<string>();
+  const counts: Record<string, number> = {};
   let name = "";
   for (const p of products) {
+    const mine = new Set<string>();
     for (const attr of p.attributes ?? []) {
       if (!isColorAttribute(attr)) continue;
       name ||= attr.name;
-      for (const v of attr.values) values.add(v);
+      for (const v of attr.values) {
+        values.add(v);
+        mine.add(v);
+      }
     }
     for (const opt of p.options) {
       if (!isColorGroup(opt.name)) continue;
       name ||= opt.name;
-      for (const v of opt.values) values.add(v);
+      for (const v of opt.values) {
+        values.add(v);
+        mine.add(v);
+      }
     }
+    for (const v of mine) counts[v] = (counts[v] ?? 0) + 1;
   }
   if (values.size < 2) return null;
-  return { key: COLOR_FACET_KEY, name, values: [...values].sort(compareFacetValues) };
+  return { key: COLOR_FACET_KEY, name, values: [...values].sort(compareFacetValues), counts };
 }
 
 function productHasColor(p: Product, color: string): boolean {
@@ -202,6 +211,8 @@ export type AttributeFacet = {
   values: string[];
   /** Carried by at least one hair product — shown ahead of the filters that only care products use. */
   hair?: boolean;
+  /** Colour facet only: how many products carry each shade, so the common ones lead. */
+  counts?: Record<string, number>;
 };
 
 /**
@@ -221,6 +232,15 @@ export function compareFacetValues(a: string, b: string): number {
   return facetCollator.compare(a, b);
 }
 
+/**
+ * Attributes that exist on the product page but are not worth filtering by: shoppers don't
+ * choose hair by its tip shape or processing, and care products' volume is a detail, not a
+ * way to browse. Matched by name, in both languages, because the key isn't stable across
+ * how the merchant sets them up.
+ */
+const UNFILTERED_ATTRIBUTE_NAMES =
+  /^(ბოლოს ფორმა|დამუშავება|წინასწარ დაჭიმული|მოცულობა|cut|type of processing|pre-stretched|volume)$/i;
+
 export function extractAttributeFacets(products: Product[]): AttributeFacet[] {
   const byKey = new Map<string, { name: string; values: Set<string>; hair: boolean }>();
 
@@ -229,6 +249,7 @@ export function extractAttributeFacets(products: Product[]): AttributeFacet[] {
     for (const attr of p.attributes ?? []) {
       // Colour has a row of its own, fed from the variant options as well as from here.
       if (isColorAttribute(attr)) continue;
+      if (UNFILTERED_ATTRIBUTE_NAMES.test(attr.name.trim())) continue;
       const entry = byKey.get(attr.key) ?? { name: attr.name, values: new Set<string>(), hair: false };
       for (const v of attr.values) entry.values.add(v);
       if (isHair) entry.hair = true;

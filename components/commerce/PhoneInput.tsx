@@ -149,14 +149,25 @@ export const PhoneInput = forwardRef<HTMLInputElement, Props>(function PhoneInpu
   };
 
   const onDigitsChange = (raw: string) => {
-    const next = digitsOnly(raw, country.digits);
+    const all = raw.replace(/\D/g, "");
+    if (raw.trimStart().startsWith("+")) {
+      const match = COUNTRIES.find((c) => all.startsWith(c.code.slice(1)));
+      if (match) {
+        const local = digitsOnly(all.slice(match.code.length - 1), match.digits);
+        setCountry(match);
+        setDigits(local);
+        emit(match, local);
+        return;
+      }
+    }
+    const next = digitsOnly(all.length>country.digits && all.startsWith(country.code.slice(1)) ? all.slice(country.code.length-1) : raw, country.digits);
     setDigits(next);
     emit(country, next);
   };
 
   const formatted = formatGroups(digits);
   // Build a localised placeholder based on the current country's expected length.
-  const inferredPlaceholder = placeholder ?? "0".repeat(country.digits).replace(/(\d{3})(?=\d)/g, "$1 ");
+  const inferredPlaceholder = placeholder ?? (country.code==="+995"?"5XX XX XX XX":"0".repeat(country.digits).replace(/(\d{3})(?=\d)/g, "$1 "));
 
   return (
     <div ref={pickerRef} className={cn("relative", className)}>
@@ -185,14 +196,14 @@ export const PhoneInput = forwardRef<HTMLInputElement, Props>(function PhoneInpu
           autoComplete="tel-national"
           // Generous max — generic grouping adds spaces. The `digitsOnly` clamp is the
           // real guard.
-          maxLength={country.digits + Math.ceil(country.digits / 3)}
+          maxLength={28}
           value={formatted}
           onChange={(e) => onDigitsChange(e.target.value)}
           onBlur={onBlur}
           placeholder={inferredPlaceholder}
           aria-invalid={invalid}
           aria-required={ariaRequired}
-          className="flex-1 bg-transparent px-3 py-2.5 text-sm focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base focus:outline-none"
         />
       </div>
 

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { parseDescription } from "@/lib/products/description";
 import { DescriptionBlocks } from "./DescriptionBlocks";
 import type { ProductAttribute } from "@/lib/shopify/types";
+import { useSelection } from "./ProductSelection";
 
 /**
  * Description / Product details, as two tabs under the purchase block.
@@ -33,8 +34,13 @@ export function ProductInfoTabs({
   const t = useTranslations("product");
   const baseId = useId();
   const blocks = parseDescription(description);
+  const { selected } = useSelection();
   const specs = (attributes ?? []).filter((a) => a.values.length > 0);
-  const hasSpecs = specs.length > 0;
+  // The merchant's own code for exactly what is selected. It used to sit above the Add button,
+  // where it only competed with the shade codes already under the swatches; here it is still
+  // one tap away for anyone ordering by message who wants to quote it.
+  const sku = selected.sku;
+  const hasSpecs = specs.length > 0 || Boolean(sku);
   const [tab, setTab] = useState<"description" | "details">("description");
 
   if (blocks.length === 0 && !hasSpecs) return null;
@@ -71,10 +77,10 @@ export function ProductInfoTabs({
               aria-controls={`${baseId}-${x.id}-panel`}
               onClick={() => setTab(x.id)}
               className={cn(
-                "label-eyebrow -mb-px cursor-pointer border-b-2 pb-2.5 transition-colors",
+                "label-eyebrow -mb-px cursor-pointer border-b-2 px-0.5 pb-3 !text-[13px] transition-colors",
                 on
                   ? "border-[var(--color-brand-ink)] opacity-100"
-                  : "border-transparent opacity-55 hover:opacity-85",
+                  : "border-transparent opacity-70 hover:opacity-90",
               )}
             >
               {x.label}
@@ -116,6 +122,17 @@ export function ProductInfoTabs({
                 <dd className="m-0">{a.values.join(", ")}</dd>
               </div>
             ))}
+            {sku ? (
+              <div
+                className={cn(
+                  "grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-4 px-3 py-2.5",
+                  specs.length % 2 === 0 ? "bg-black/[0.035]" : undefined,
+                )}
+              >
+                <dt className="opacity-65">{t("skuLabel")}</dt>
+                <dd className="m-0 break-all tabular-nums">{sku}</dd>
+              </div>
+            ) : null}
           </dl>
         </div>
       ) : null}

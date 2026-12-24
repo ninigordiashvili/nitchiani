@@ -148,6 +148,7 @@ export function ZoomablePhoto({
         fill
         sizes={sizes}
         priority={priority}
+        fetchPriority={priority ? "high" : undefined}
         placeholder="blur"
         blurDataURL={BLUR_DATA_URL}
         className={cn("object-contain", imageClassName)}
@@ -172,7 +173,7 @@ export function ZoomablePhoto({
       {showHint ? (
         <span
           className={cn(
-            "pointer-events-none absolute flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-[var(--color-brand-ink)] shadow-sm transition-opacity",
+            "pointer-events-none absolute flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-[var(--color-brand-ink)] shadow-sm transition-opacity",
             hintPosition === "top-left" ? "top-3 left-3" : "right-3 bottom-3",
             hover ? "opacity-0" : "opacity-100",
           )}

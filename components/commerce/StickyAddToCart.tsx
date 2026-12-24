@@ -95,8 +95,8 @@ export function StickyAddToCart({
             button are what the bar is for, and none of them should be squeezed to make room. */}
         <div className="relative hidden h-12 w-10 flex-shrink-0 overflow-hidden rounded-md bg-white min-[390px]:block">
           <Image
-            src={safeImageSrc(product.featuredImage.url)}
-            alt={product.featuredImage.altText}
+            src={safeImageSrc(variant.image?.url ?? product.featuredImage.url)}
+            alt={variant.image?.altText ?? product.featuredImage.altText}
             fill
             sizes="40px"
             placeholder="blur"

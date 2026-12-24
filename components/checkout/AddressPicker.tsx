@@ -65,6 +65,7 @@ export function AddressPicker({
    *  Drives the affordance below: a required action must not look like an optional link. */
   pinRequired = false,
   alwaysOpen = false,
+  pin: pinned = null,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -83,6 +84,7 @@ export function AddressPicker({
    * keeps the billed Maps load off the checkouts that never need one.
    */
   alwaysOpen?: boolean;
+  pin?: { lat: number; lng: number } | null;
 }) {
   const t = useTranslations("checkout");
   const locale = useLocale();
@@ -99,10 +101,22 @@ export function AddressPicker({
   // on a checkout page reads as the store being broken. We hide the map instead and leave the
   // customer typing, which always works.
   const [mapUnavailable, setMapUnavailable] = useState(false);
-  const [pinned, setPinned] = useState<{ lat: number; lng: number } | null>(null);
+  // Ignore details and reverse geocoding for a superseded address or a closed form.
+  const selection = useRef(0);
+  useEffect(() => () => { selection.current++; }, []);
 
   const sessionRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  // Putting the pin down, or choosing a suggestion, answers the question — the phone keyboard
+  // that was open for typing then only covers the map. Tapping a non-focusable map keeps focus
+  // in the input, and the suggestion buttons cancel the input's blur on purpose, so the focus
+  // has to be dropped here.
+  const dismissKeyboard = useCallback(() => {
+    const el = document.activeElement;
+    if (el instanceof HTMLElement && boxRef.current?.contains(el)) el.blur();
+  }, []);
+  const dismissKeyboardRef = useRef(dismissKeyboard);
+  dismissKeyboardRef.current = dismissKeyboard;
   const mapNodeRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const markerRef = useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
@@ -149,6 +163,7 @@ export function AddressPicker({
   // per word rather than per letter — this endpoint is billed per session, and per request
   // when a session is abandoned.
   useEffect(() => {
+    const seq = ++seqRef.current;
     if (!maps || value.trim().length < 3) {
       setSuggestions([]);
       return;
@@ -160,7 +175,6 @@ export function AddressPicker({
       setOpen(false);
       return;
     }
-    const seq = ++seqRef.current;
     const timer = setTimeout(async () => {
       try {
         const { AutocompleteSessionToken, AutocompleteSuggestion } = (await maps.importLibrary(
@@ -202,12 +216,15 @@ export function AddressPicker({
   const applyPlaceId = useCallback(
     async (placeId: string) => {
       if (!maps) return;
+      const request = ++selection.current;
+      ++seqRef.current;
       try {
         const { Place } = (await maps.importLibrary("places")) as google.maps.PlacesLibrary;
         const place = new Place({ id: placeId, requestedLanguage: locale });
         await place.fetchFields({
           fields: ["formattedAddress", "addressComponents", "location", "displayName"],
         });
+        if (request !== selection.current) return;
         const comp = (type: string) =>
           place.addressComponents?.find((c) => c.types.includes(type))?.longText ?? undefined;
 
@@ -220,8 +237,10 @@ export function AddressPicker({
 
         const lat = place.location?.lat();
         const lng = place.location?.lng();
-        if (lat !== undefined && lng !== undefined) setPinned({ lat, lng });
+        fromPinRef.current = line;
 
+        dismissKeyboard();
+        setOpen(false);
         onChange(line);
         onPlace({
           address: line,
@@ -234,12 +253,14 @@ export function AddressPicker({
         console.warn("[maps] place details failed:", err);
       } finally {
         // A session ends at the details call; the next keystroke starts a fresh one.
-        sessionRef.current = null;
-        setOpen(false);
-        setSuggestions([]);
+        if (request === selection.current) {
+          sessionRef.current = null;
+          setOpen(false);
+          setSuggestions([]);
+        }
       }
     },
-    [maps, locale, onChange, onPlace],
+    [maps, locale, onChange, onPlace, dismissKeyboard],
   );
 
   /** Reverse-geocode after the pin is dragged so the written address follows the marker. */
@@ -292,7 +313,8 @@ export function AddressPicker({
       // delivery area is never recorded, so nothing downstream has to decide what to do with
       // an order pinned to another country.
       if (!isInGeorgia(lat, lng)) return;
-      setPinned({ lat, lng });
+      const request = ++selection.current;
+      ++seqRef.current;
       // Shut it now, before the geocode returns — the list may already be open from the
       // typing that preceded the pin, and it sits directly over the map.
       setOpen(false);
@@ -312,7 +334,7 @@ export function AddressPicker({
         // server-side key. Where that key is configured the proxy still runs, as a fallback;
         // where it isn't, this path means the address text is rewritten anyway.
         const data = (await geocodeViaSdk(lat, lng)) ?? (await geocodeViaProxy(lat, lng));
-        if (!data?.address) return;
+        if (request !== selection.current || !data?.address) return;
         fromPinRef.current = data.address;
         onChange(data.address);
         setOpen(false);
@@ -322,8 +344,12 @@ export function AddressPicker({
         console.warn("[maps] reverse geocode failed:", err);
       }
     },
-    [locale, onChange, onPlace, value, geocodeViaSdk, geocodeViaProxy],
+    [onChange, onPlace, value, geocodeViaSdk, geocodeViaProxy],
   );
+
+  // Map listeners outlive the render that created them.
+  const applyLatest = useRef(applyLatLng);
+  useEffect(() => { applyLatest.current = applyLatLng; }, [applyLatLng]);
 
   // Build the map lazily, the first time it is opened.
   useEffect(() => {
@@ -353,6 +379,7 @@ export function AddressPicker({
       });
       const marker = new AdvancedMarkerElement({ map, position: center, gmpDraggable: true });
       marker.addListener("dragstart", () => {
+        dismissKeyboardRef.current();
         draggingRef.current = true;
       });
       marker.addListener("dragend", () => {
@@ -360,7 +387,7 @@ export function AddressPicker({
         if (!p) return;
         const lat = typeof p.lat === "function" ? p.lat() : (p.lat as number);
         const lng = typeof p.lng === "function" ? p.lng() : (p.lng as number);
-        void applyLatLng(lat, lng);
+        void applyLatest.current(lat, lng);
         // Cleared on a later tick: the click this drag generates arrives after `dragend`.
         setTimeout(() => {
           draggingRef.current = false;
@@ -368,9 +395,10 @@ export function AddressPicker({
       });
       // Tapping the map is easier than dragging a small pin on a phone.
       map.addListener("click", (e: google.maps.MapMouseEvent) => {
+        dismissKeyboardRef.current();
         if (!e.latLng || draggingRef.current) return;
         marker.position = e.latLng;
-        void applyLatLng(e.latLng.lat(), e.latLng.lng());
+        void applyLatest.current(e.latLng.lat(), e.latLng.lng());
       });
       mapRef.current = map;
       markerRef.current = marker;
@@ -390,7 +418,7 @@ export function AddressPicker({
     return () => {
       cancelled = true;
     };
-  }, [mapOpen, maps, pinned, applyLatLng]);
+  }, [mapOpen, maps, pinned]);
 
   // Keep the pin in step with a place chosen from the dropdown while the map is open.
   useEffect(() => {
@@ -418,7 +446,7 @@ export function AddressPicker({
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setHighlight((h) => (h <= 0 ? suggestions.length - 1 : h - 1));
-    } else if (e.key === "Enter" && highlight >= 0) {
+    } else if (e.key === "Enter" && highlight >= 0 && suggestions[highlight]) {
       // Only swallow Enter when a suggestion is actually highlighted, so the key still
       // submits the form the rest of the time.
       e.preventDefault();
@@ -465,6 +493,9 @@ export function AddressPicker({
             setOpen(true);
           }}
           onChange={(e) => {
+            ++selection.current;
+            fromPinRef.current = null;
+            if (pinned) onPlace({ address: e.target.value });
             onChange(e.target.value);
             setOpen(true);
             setHighlight(-1);

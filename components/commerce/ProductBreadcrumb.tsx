@@ -16,9 +16,12 @@ import type { Product } from "@/lib/shopify/types";
 export async function ProductBreadcrumb({
   product,
   locale,
+  trailing,
 }: {
   product: Product;
   locale: Locale;
+  /** Sits at the far end of the same row — the Share button on the product page. */
+  trailing?: React.ReactNode;
 }) {
   const [t, tCategories] = await Promise.all([
     getTranslations("nav"),
@@ -67,7 +70,7 @@ export async function ProductBreadcrumb({
     <>
       <nav
         aria-label={t("breadcrumb")}
-        className="mb-3 flex items-center gap-1.5 text-[11px] opacity-70"
+        className="mb-3 flex items-center gap-1.5 text-xs opacity-70"
       >
         {items.map((it, i) => (
           // The ancestors keep their words on one line and never shrink; the product's own
@@ -95,6 +98,7 @@ export async function ProductBreadcrumb({
             ) : null}
           </span>
         ))}
+        {trailing ? <span className="ml-auto flex-shrink-0 pl-3">{trailing}</span> : null}
       </nav>
       <script
         type="application/ld+json"

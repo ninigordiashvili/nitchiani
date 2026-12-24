@@ -133,8 +133,10 @@ export function adaptProduct(p: EchoDeskProduct, locale: Locale): Product {
           value: attributeValues(a, locale)[0] ?? "",
         }));
         const named = attributes.filter((o) => o.name && o.value);
-        const displayTitle = title === (locale === "ka" ? "ერთი ზომა" : "One Size")
-          ? named.find((o) => /^(colou?r|ფერი)$/i.test(o.name))?.value ?? title
+        // The CRM can supply a raw English title (BLACK) alongside translated options.
+        // Use the shopper's selection consistently in search, the cart and checkout.
+        const displayTitle = named.some((o) => /^(colou?r|ფერი)$/i.test(o.name))
+          ? named.map((o) => o.value).join(" · ")
           : title;
         return {
         // The parent product rides along: guest checkout and the courier quote both want

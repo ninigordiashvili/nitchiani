@@ -82,7 +82,7 @@ export function HowItWorksButton({
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          "inline-flex cursor-pointer items-center gap-1.5 text-[11px] underline-offset-2 hover:underline",
+          "inline-flex cursor-pointer items-center gap-1.5 text-xs underline-offset-2 hover:underline",
           tone === "dark"
             ? "text-[var(--color-brand-cream)] opacity-80 hover:opacity-100"
             : "opacity-70 hover:opacity-100",
@@ -148,7 +148,7 @@ export function HowItWorksButton({
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-baseline gap-2 text-sm font-medium">
-                    <span className="text-[11px] tabular-nums opacity-60">
+                    <span className="text-xs tabular-nums opacity-60">
                       0{i + 1}
                     </span>
                     {step.title}

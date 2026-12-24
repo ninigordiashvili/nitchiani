@@ -43,7 +43,7 @@ const ToastContext = createContext<{
 
 const VISIBLE_MS = 2600;
 /** Long enough to notice it, read it and reach it — you can't tap what has already gone. */
-const VISIBLE_WITH_ACTION_MS = 5200;
+const VISIBLE_WITH_ACTION_MS = 8000;
 
 /** Gap between the header's lower edge and the toast. */
 const HEADER_GAP = 12;
@@ -105,7 +105,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toast ? (
           <div
             key={toast.id}
-            className="toast-in pointer-events-auto flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium shadow-lg"
+            className="toast-in pointer-events-auto flex items-center gap-2.5 rounded-full py-2.5 pr-3 pl-4 text-[15px] font-medium shadow-lg"
             style={{
               background:
                 toast.tone === "maroon"
@@ -141,11 +141,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   toast.action?.onClick();
                   dismiss();
                 }}
-                // Divided by a hairline rather than spacing alone: inside a single pill, a
-                // tappable half needs to look separate from the half that is just text.
-                className="-mr-1.5 cursor-pointer whitespace-nowrap border-l pl-2.5 text-sm font-semibold underline underline-offset-2"
+                // A real button, filled and tall enough to hit with a thumb. A thin underlined
+                // word beside the message read as part of the sentence, and it is the one thing
+                // here a shopper needs to find.
+                className="-my-1 -mr-2.5 min-h-10 cursor-pointer whitespace-nowrap rounded-full px-4 text-sm font-semibold"
                 style={{
-                  borderColor: "color-mix(in oklab, var(--color-brand-cream) 35%, transparent)",
+                  background: "var(--color-brand-cream)",
+                  color: "var(--color-brand-ink)",
                 }}
               >
                 {toast.action.label}
