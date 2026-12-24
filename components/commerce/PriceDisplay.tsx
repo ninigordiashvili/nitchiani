@@ -20,7 +20,7 @@ export function PriceDisplay({
 }) {
   const locale = useLocale() as Locale;
   const { currency } = useCurrency();
-  const sizeClass = size === "lg" ? "text-2xl" : size === "md" ? "text-base" : "text-sm";
+  const sizeClass = size === "lg" ? "text-3xl" : size === "md" ? "text-base" : "text-sm";
 
   return (
     <span className={cn("flex items-baseline gap-2", className)}>

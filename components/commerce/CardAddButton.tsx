@@ -83,6 +83,7 @@ export function CardAddButton({
           productHandle: product.handle,
           productTitle: product.title,
           variantTitle: variant.title,
+          hasOptions: product.variants.length > 1,
           image: variant.image ?? product.featuredImage,
           unitPrice: variant.price,
           maxQuantity: variant.quantityAvailable,

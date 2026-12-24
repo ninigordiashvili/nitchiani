@@ -9,11 +9,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
 
 /**
- * Promo-code field, always visible. It used to sit behind a "Have a promo code?" disclosure,
- * which kept the surface calm at the cost of hiding the discount from anyone not looking for
- * it — a shopper holding a code had to guess that the row was a control. Applied state shows
- * the active code as a chip with a remove (×) button; errors render inline beneath the input.
- *
+ * Promo entry stays collapsed until requested. Applied codes remain visible.
  * Used in the cart drawer, cart page, and checkout — same component, same store-backed
  * state, so applying in one surface persists everywhere.
  */
@@ -59,13 +55,13 @@ export function CouponField({ tone = "light" }: { tone?: "light" | "dark" } = {}
             <span
               role="status"
               aria-live="polite"
-              className="text-[11px]"
+              className="text-xs"
               style={{ color: "var(--color-brand-maroon)" }}
             >
               {t("promoCodeApplied", { amount: formatGel(discountAmount, locale) })}
             </span>
           ) : cart.coupon.minSubtotal ? (
-            <span className="truncate text-[11px] opacity-60">
+            <span className="truncate text-xs opacity-60">
               {t("promoCodeMinimum", {
                 amount: formatGel(cart.coupon.minSubtotal, locale),
               })}
@@ -84,7 +80,14 @@ export function CouponField({ tone = "light" }: { tone?: "light" | "dark" } = {}
     );
   }
 
-  return <CouponEditor tone={tone} draft={draft} setDraft={setDraft} />;
+  return (
+    <details className="mb-3">
+      <summary className="cursor-pointer py-2 text-sm font-medium underline underline-offset-4">
+        {t("havePromoCode")}
+      </summary>
+      <CouponEditor tone={tone} draft={draft} setDraft={setDraft} />
+    </details>
+  );
 }
 
 /** The input itself. Kept separate so the field's own state and effects stay readable. */

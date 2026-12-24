@@ -11,6 +11,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { BLUR_DATA_URL, safeImageSrc } from "@/lib/images";
 import { CartUpsellRow } from "@/components/cart/CartUpsellRow";
 import { ClearCartButton } from "@/components/cart/ClearCartButton";
+import { EditLine } from "@/components/cart/EditLine";
 import { CouponField } from "@/components/cart/CouponField";
 import { EmptyCartRecommendations } from "@/components/cart/EmptyCartRecommendations";
 import { HowItWorksButton } from "@/components/cart/HowItWorksButton";
@@ -40,11 +41,11 @@ export default function CartPage() {
         <ClearCartButton />
       </div>
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_360px]">
-        <ul className="divide-y divide-black/10">
+      <div className="grid min-w-0 grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <ul className="min-w-0 divide-y divide-black/10">
           {cart.lines.map((line) => (
             <li key={line.variantId} className="flex gap-4 py-5">
-              <div className="relative aspect-[4/5] w-28 flex-shrink-0 overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-card)] bg-white">
+              <div className="relative aspect-[4/5] w-20 sm:w-28 self-start flex-shrink-0 overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-card)] bg-white">
                 <Image
                   src={safeImageSrc(line.image.url)}
                   alt={line.image.altText}
@@ -55,7 +56,7 @@ export default function CartPage() {
                   className="object-contain"
                 />
               </div>
-              <div className="flex flex-1 flex-col justify-between">
+              <div className="flex min-w-0 flex-1 flex-col justify-between">
                 <div>
                   <Link
                     href={`/products/${line.productHandle}`}
@@ -63,10 +64,10 @@ export default function CartPage() {
                   >
                     {line.productTitle}
                   </Link>
-                  <p className="mt-0.5 text-xs opacity-60">{line.variantTitle}</p>
+                  <EditLine line={line} />
                 </div>
-                <div className="flex items-end justify-between">
-                  <div className="flex items-center gap-2 rounded-md border border-black/10">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div className="flex items-center gap-1 sm:gap-2 rounded-md border border-black/10">
                     <button
                       type="button"
                       onClick={() =>
@@ -108,9 +109,9 @@ export default function CartPage() {
                       type="button"
                       onClick={() => cart.removeLine(line.variantId)}
                       aria-label={t("cart.remove")}
-                      className="opacity-50 transition-opacity hover:opacity-100"
+                      className="-my-2 -mr-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full opacity-70 transition hover:bg-black/5 hover:opacity-100"
                     >
-                      <Trash2 size={16} />
+                      <Trash2 size={20} />
                     </button>
                   </div>
                 </div>

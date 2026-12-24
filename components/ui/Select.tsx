@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown } from "lucide-react";
+import { ArrowUpDown, Check, ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
  *   Escape     close without changing the value, focus returns to the trigger
  *   Tab / outside pointer press closes it
  */
-export type SelectOption<T extends string> = { value: T; label: string };
+export type SelectOption<T extends string> = { value: T; label: string; disabled?: boolean; };
 
 export function Select<T extends string>({
   value,
@@ -29,6 +29,9 @@ export function Select<T extends string>({
   label,
   className,
   align = "end",
+  appearance = "default",
+  disabled = false,
+  busy = false,
 }: {
   value: T;
   options: readonly SelectOption<T>[];
@@ -38,8 +41,15 @@ export function Select<T extends string>({
   className?: string;
   /** Which edge of the trigger the popup lines up with. */
   align?: "start" | "end";
+  /** The cart popup floats over the content below (flipping above when short of room). */
+  appearance?: "default" | "cart" | "sort";
+  disabled?: boolean;
+  busy?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  // The cart popup floats over what is below instead of pushing it down, and flips above the
+  // trigger when there is not room under it.
+  const [flip, setFlip] = useState(false);
   const [activeIndex, setActiveIndex] = useState(() =>
     Math.max(0, options.findIndex((o) => o.value === value)),
   );
@@ -58,7 +68,8 @@ export function Select<T extends string>({
   const commit = useCallback(
     (index: number) => {
       const opt = options[index];
-      if (opt) onChange(opt.value);
+      if (!opt || opt.disabled) return;
+      onChange(opt.value);
       close();
     },
     [options, onChange, close],
@@ -68,7 +79,8 @@ export function Select<T extends string>({
   // rather than from wherever the previous session left off.
   useEffect(() => {
     if (!open) return;
-    setActiveIndex(Math.max(0, options.findIndex((o) => o.value === value)));
+    const selectedIndex = options.findIndex((o) => o.value === value && !o.disabled);
+    setActiveIndex(selectedIndex >= 0 ? selectedIndex : Math.max(0, options.findIndex((o) => !o.disabled)));
   }, [open, options, value]);
 
   // Close on outside press. `pointerdown` (not `click`) so the popup is gone before the
@@ -82,12 +94,32 @@ export function Select<T extends string>({
     return () => document.removeEventListener("pointerdown", onPointer);
   }, [open]);
 
+  useEffect(() => {
+    if (open && appearance === "cart") listRef.current?.focus({ preventScroll: true });
+  }, [open, appearance]);
+
+  useEffect(() => {
+    if (!open || appearance !== "cart" || !triggerRef.current) return;
+    const r = triggerRef.current.getBoundingClientRect();
+    const need = Math.min(options.length * 40 + 8, 192) + 12;
+    setFlip(window.innerHeight - r.bottom < need && r.top > window.innerHeight - r.bottom);
+  }, [open, appearance, options.length]);
+
   // Keep the active option scrolled into view for long lists.
   useEffect(() => {
     if (!open) return;
-    const node = listRef.current?.children[activeIndex] as HTMLElement | undefined;
-    node?.scrollIntoView({ block: "nearest" });
-  }, [open, activeIndex]);
+    const list = listRef.current;
+    const node = list?.children[activeIndex] as HTMLElement | undefined;
+    if (!node || !list) return;
+    if (appearance === "cart") {
+      // The drawer has its own scroll region: don't let scrollIntoView move the
+      // whole drawer or the product header when the list expands.
+      const top = node.offsetTop;
+      const bottom = top + node.offsetHeight;
+      if (top < list.scrollTop) list.scrollTop = top;
+      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    } else node.scrollIntoView({ block: "nearest" });
+  }, [open, activeIndex, appearance]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     switch (e.key) {
@@ -99,19 +131,27 @@ export function Select<T extends string>({
           return;
         }
         const dir = e.key === "ArrowDown" ? 1 : -1;
-        setActiveIndex((i) => (i + dir + options.length) % options.length);
+        setActiveIndex((i) => {
+          for (let step = 1; step <= options.length; step++) {
+            const next = (i + dir * step + options.length) % options.length;
+            if (!options[next].disabled) return next;
+          }
+          return i;
+        });
         return;
       }
       case "Home":
         if (open) {
           e.preventDefault();
-          setActiveIndex(0);
+          const first = options.findIndex((o) => !o.disabled);
+          if (first >= 0) setActiveIndex(first);
         }
         return;
       case "End":
         if (open) {
           e.preventDefault();
-          setActiveIndex(options.length - 1);
+          const last = options.map((o) => !o.disabled).lastIndexOf(true);
+          if (last >= 0) setActiveIndex(last);
         }
         return;
       case "Enter":
@@ -123,6 +163,7 @@ export function Select<T extends string>({
       case "Escape":
         if (open) {
           e.preventDefault();
+          e.stopPropagation();
           close();
         }
         return;
@@ -140,6 +181,8 @@ export function Select<T extends string>({
         type="button"
         onClick={() => setOpen((v) => !v)}
         onKeyDown={onKeyDown}
+        disabled={disabled}
+        aria-busy={busy || undefined}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
@@ -150,13 +193,19 @@ export function Select<T extends string>({
           "inline-flex cursor-pointer items-center gap-1.5 rounded-full border bg-white/80 px-3.5 py-1.5 text-[13px] font-medium text-[var(--color-brand-ink)] shadow-sm transition-colors",
           "border-black/25 hover:border-black/45 hover:bg-white",
           open && "border-[var(--text-primary)] bg-white",
+          // Dark and filled, the same as the Filters button beside it: this is a control the shopper
+          // should see from across the page, not a label that happens to be clickable.
+          appearance === "sort" && "min-h-11 gap-1.5 border-[var(--color-brand-ink)] bg-[var(--color-brand-ink)] px-3 text-[14px] sm:gap-2 sm:px-4 sm:text-[15px] text-[var(--color-brand-cream)] shadow-md hover:border-black hover:bg-black",
+          appearance === "sort" && open && "border-black bg-black",
+          appearance === "cart" && "flex min-h-9 w-full min-w-0 justify-between gap-2 rounded-full px-3.5 py-1.5 text-left text-[13px] font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/15 disabled:cursor-wait disabled:opacity-70",
         )}
       >
-        <span>{selected?.label}</span>
+        {appearance === "sort" ? <ArrowUpDown size={17} aria-hidden className="shrink-0" /> : null}
+        <span className={cn(appearance === "cart" && "min-w-0 flex-1 truncate")}>{selected?.label}</span>
         <ChevronDown
-          size={14}
+          size={appearance === "sort" ? 18 : 14}
           className={cn(
-            "opacity-70 transition-transform duration-200",
+            "shrink-0 opacity-70 transition-transform duration-200",
             open && "rotate-180",
           )}
         />
@@ -172,37 +221,56 @@ export function Select<T extends string>({
           tabIndex={-1}
           onKeyDown={onKeyDown}
           className={cn(
-            "absolute top-full z-50 mt-2 max-h-72 min-w-full overflow-y-auto rounded-lg py-1 whitespace-nowrap",
-            align === "end" ? "right-0" : "left-0",
+            "mt-1.5 overflow-y-auto rounded-xl py-1",
+            appearance === "cart"
+              ? cn(
+                  "absolute left-0 z-50 max-h-48 w-max min-w-full max-w-[18rem] border border-black/10 outline-none",
+                  flip ? "bottom-full mb-1.5 mt-0" : "top-full",
+                )
+              : cn(
+                  "absolute top-full z-50 mt-2 max-h-72 min-w-full rounded-lg whitespace-nowrap",
+                  // The sort list: roomy rows and a firm edge, so it stands off the products behind it.
+                  appearance === "sort" && "min-w-[15rem] rounded-2xl border border-black/20 py-1.5 shadow-xl",
+                ),
+            appearance !== "cart" && (align === "end" ? "right-0" : "left-0"),
           )}
           style={{
             background: "var(--surface-elevated)",
-            boxShadow: "0 4px 24px var(--border-soft), 0 0 0 1px var(--border-soft)",
+            boxShadow: appearance === "cart" ? "0 3px 12px var(--border-soft)" : "0 4px 24px var(--border-soft), 0 0 0 1px var(--border-soft)",
           }}
         >
           {options.map((opt, i) => {
             const isSelected = opt.value === value;
             return (
-              <li key={opt.value} id={`${listId}-${i}`} role="none">
+              <li key={opt.value} role="none">
                 <button
                   type="button"
                   role="option"
+                  id={`${listId}-${i}`}
                   aria-selected={isSelected}
+                  aria-disabled={opt.disabled || undefined}
+                  disabled={opt.disabled}
+                  tabIndex={appearance === "cart" ? -1 : undefined}
                   onClick={() => commit(i)}
-                  onPointerMove={() => setActiveIndex(i)}
+                  onPointerMove={() => { if (!opt.disabled) setActiveIndex(i); }}
                   className={cn(
                     "flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs transition-colors",
                     i === activeIndex && "bg-black/5",
+                    appearance === "sort" && "min-h-12 gap-3 px-4 text-[15px]",
+                    appearance === "sort" && isSelected && "bg-[var(--color-brand-maroon)]/10",
+                    appearance === "cart" && "min-h-9 gap-2.5 px-3 text-[13px] leading-snug whitespace-normal text-[var(--color-brand-ink)] disabled:cursor-not-allowed disabled:opacity-40",
+                    appearance === "cart" && isSelected && "bg-[var(--color-brand-cream)]",
                   )}
                 >
                   <Check
-                    size={12}
+                    size={appearance === "sort" ? 18 : 12}
+                    strokeWidth={appearance === "sort" ? 3 : 2}
                     className={cn(
                       "flex-shrink-0",
-                      isSelected ? "opacity-70" : "opacity-0",
+                      isSelected ? (appearance === "sort" ? "text-[var(--color-brand-maroon)]" : "opacity-70") : "opacity-0",
                     )}
                   />
-                  <span className={cn("flex-1", isSelected && "font-medium")}>
+                  <span className={cn("flex-1", appearance === "cart" && "min-w-0 break-words", isSelected && (appearance === "sort" ? "font-semibold" : "font-medium"))}>
                     {opt.label}
                   </span>
                 </button>

@@ -1,10 +1,12 @@
 "use client";
 
-import { MessageCircle, X } from "lucide-react";
+import { MessageCircle, Package, Phone, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CATEGORIES } from "@/lib/categories";
 import { useEffect, useRef } from "react";
-import { Link } from "@/lib/i18n/routing";
+import { Link, usePathname } from "@/lib/i18n/routing";
+import { BUSINESS } from "@/lib/business";
+import { WhatsAppIcon } from "@/components/brand/WhatsAppIcon";
 import { getWhatsAppNumber } from "@/components/brand/WhatsAppIcon";
 import { ChatTrigger } from "@/components/ui/ChatTrigger";
 import { useFocusTrap } from "@/lib/ui/use-focus-trap";
@@ -16,11 +18,11 @@ const SHOP_LINKS = [
 
 const SECONDARY = [
   { href: "/about", labelKey: "about" as const },
-  // Tracking has no account behind it, so the menu is the only place a returning customer
-  // can reach it without digging out the link from their confirmation email.
-  { href: "/order-status", labelKey: "orderStatus" as const },
   // { href: "/contact", labelKey: "contact" as const },  // hidden site-wide
 ];
+
+/** Section headings: the old 11px, widely spaced grey were close to unreadable. */
+const HEADING = "mb-3 text-[13px] font-medium uppercase tracking-[0.14em] text-[var(--color-brand-ink)]/75";
 
 export function MobileMenuDrawer({
   open,
@@ -31,6 +33,9 @@ export function MobileMenuDrawer({
 }) {
   const t = useTranslations("nav");
   const whatsappNumber = getWhatsAppNumber();
+  const pathname = usePathname();
+  const isHere = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const telHref = `tel:${BUSINESS.phone.replace(/[^\d+]/g, "")}`;
   const { dragOffset, handlers } = useSwipeDismiss({
     direction: "left",
     onDismiss: onClose,
@@ -82,53 +87,102 @@ export function MobileMenuDrawer({
         }}
       >
         <div className="flex h-14 items-center justify-between border-b border-black/10 px-4">
-          <span className="label-eyebrow">{t("menu")}</span>
+          <span className="font-display text-lg tracking-[0.3em] uppercase">Nitchiani</span>
           <button
             type="button"
             onClick={onClose}
             aria-label={t("close")}
-            className="-mr-2 flex h-10 w-10 items-center justify-center"
+            className="-mr-2 flex h-11 w-11 items-center justify-center"
           >
             <X size={20} />
           </button>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-4 py-6">
-          <p className="label-eyebrow mb-3">{t("shop")}</p>
-          <ul className="space-y-2 pb-6">
-            {SHOP_LINKS.map((l) => (
-              <li key={l.href}>
-                <Link
-                  href={l.href}
-                  onClick={onClose}
-                  className="group font-display text-base tracking-tight transition-colors hover:text-[var(--color-brand-maroon)]"
-                >
-                  <span className="underline-motion">{t(l.labelKey)}</span>
-                </Link>
-              </li>
-            ))}
+          <p className={HEADING}>{t("shop")}</p>
+          <ul className="pb-5">
+            <li>
+              <Link
+                href="/shop"
+                onClick={onClose}
+                aria-current={pathname === "/shop" ? "page" : undefined}
+                className={`flex min-h-14 items-center rounded-xl px-2 font-display text-lg tracking-tight transition-colors hover:bg-black/5 ${pathname === "/shop" ? "bg-black/[0.04] " : ""}${pathname === "/shop" ? "text-[var(--color-brand-maroon)]" : ""}`}
+              >
+                {t("allProducts")}
+              </Link>
+            </li>
+            {SHOP_LINKS.map((l) => {
+              const here = isHere(l.href);
+              return (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    onClick={onClose}
+                    aria-current={here ? "page" : undefined}
+                    className={`group flex min-h-14 items-center rounded-xl px-2 font-display text-lg tracking-tight transition-colors hover:bg-black/5 ${here ? "bg-black/[0.04] text-[var(--color-brand-maroon)]" : ""}`}
+                  >
+                    <span>{t(l.labelKey)}</span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
 
-          <ul className="space-y-2 border-t border-black/10 pt-5">
+          {/* Order tracking has no account behind it, so this is the one place a returning
+              customer can reach it without digging out the link from the confirmation email.
+              It is the link most needed after a purchase, so it is a block, not a small line. */}
+          <Link
+            href="/order-status"
+            onClick={onClose}
+            aria-current={isHere("/order-status") ? "page" : undefined}
+            className="flex min-h-14 items-center gap-3 rounded-xl border border-black/15 bg-white/50 px-3 text-base font-medium transition-colors hover:border-black/35"
+          >
+            <Package size={20} className="flex-shrink-0 text-[var(--color-brand-maroon)]" />
+            {t("orderStatus")}
+          </Link>
+
+          <ul className="mt-4 border-t border-black/10 pt-3">
             {SECONDARY.map((l) => (
               <li key={l.href}>
                 <Link
                   href={l.href}
                   onClick={onClose}
-                  className="group text-xs uppercase tracking-[0.18em] transition-colors hover:text-[var(--color-brand-maroon)]"
+                  className="flex min-h-12 items-center rounded-xl px-2 text-base transition-colors hover:bg-black/5 hover:text-[var(--color-brand-maroon)]"
                 >
-                  <span className="underline-motion">{t(l.labelKey)}</span>
+                  {t(l.labelKey)}
                 </Link>
               </li>
             ))}
           </ul>
 
-          <div className="mt-6 border-t border-black/10 pt-5">
-            <p className="label-eyebrow mb-3">{t("needHelp")}</p>
+          <div className="mt-4 border-t border-black/10 pt-5">
+            <p className={HEADING}>{t("needHelp")}</p>
+            {/* Calling and WhatsApp first: plenty of shoppers would rather speak to someone
+                than type into a chat window. */}
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href={telHref}
+                onClick={onClose}
+                className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-black/20 bg-white/60 px-3 text-sm font-medium transition-colors hover:border-black/45"
+              >
+                <Phone size={17} className="text-[var(--color-brand-maroon)]" />
+                {t("callUs")}
+              </a>
+              <a
+                href={`https://wa.me/${whatsappNumber}`}
+                target="_blank"
+                rel="noreferrer noopener"
+                onClick={onClose}
+                className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-black/20 bg-white/60 px-3 text-sm font-medium transition-colors hover:border-black/45"
+              >
+                <WhatsAppIcon size={17} />
+                WhatsApp
+              </a>
+            </div>
             <ChatTrigger
               fallbackHref={`https://wa.me/${whatsappNumber}`}
               onOpen={onClose}
-              className="flex w-full cursor-pointer items-center gap-3 rounded-md border border-black/10 px-3 py-2.5 text-left transition-colors hover:border-black/30"
+              className="mt-2 flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-full border border-black/20 bg-white/60 px-3 text-left transition-colors hover:border-black/45"
             >
               <span
                 className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"

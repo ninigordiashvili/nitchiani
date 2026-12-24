@@ -5,6 +5,7 @@ import type { Product, ProductVariant } from "@/lib/shopify/types";
 import { useCart } from "@/lib/cart/store";
 import { useSoldOut } from "@/lib/cart/sold-out";
 import { useAddedToast } from "@/lib/cart/use-added-toast";
+import { useSelection } from "./ProductSelection";
 import { cn } from "@/lib/utils";
 
 export function AddToCartButton({
@@ -33,7 +34,8 @@ export function AddToCartButton({
   // says so instead of claiming to add one more that the bag would refuse.
   const room = cart.canAdd(variant.id, variant.quantityAvailable);
   const allInBag = !soldOut && room === 0;
-  const disabled = soldOut || allInBag;
+  const { invalid } = useSelection();
+  const disabled = invalid || soldOut || allInBag;
 
   return (
     <button
@@ -45,6 +47,7 @@ export function AddToCartButton({
           productHandle: product.handle,
           productTitle: product.title,
           variantTitle: variant.title,
+          hasOptions: product.variants.length > 1,
           image: variant.image ?? product.featuredImage,
           unitPrice: variant.price,
           maxQuantity: variant.quantityAvailable,
@@ -63,7 +66,7 @@ export function AddToCartButton({
       }}
       className={cn("btn-primary w-full", disabled && "opacity-50 cursor-not-allowed", className)}
     >
-      {comingSoon ? t("comingSoon") : soldOut ? t("outOfStock") : allInBag ? t("inBagMax") : t("addToCart")}
+      {invalid ? t("chooseOption") : comingSoon ? t("comingSoon") : soldOut ? t("outOfStock") : allInBag ? t("inBagMax") : t("addToCart")}
     </button>
   );
 }

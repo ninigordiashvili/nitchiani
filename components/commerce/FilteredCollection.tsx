@@ -1,5 +1,6 @@
 "use client";
 
+import { searchCatalog } from "@/lib/products/match";
 import { useTranslations } from "next-intl";
 import { useSetUrlQuery, useUrlQuery } from "@/lib/ui/use-url-query";
 import { useMemo } from "react";
@@ -41,14 +42,15 @@ export function FilteredCollection({
 }) {
   const t = useTranslations("shop");
   const tCategories = useTranslations("categories");
-  const searchParams = useUrlQuery();
+  const params = useUrlQuery();
   const updateParam = useSetUrlQuery();
-  const query = searchParams.toString();
+  const query = params.toString();
+  const searchParams = useMemo(() => new URLSearchParams(query), [query]);
 
   const sort: SortKey = useMemo(() => {
     const raw = searchParams.get("sort") ?? DEFAULT_SORT;
     return isSortKey(raw) ? raw : DEFAULT_SORT;
-  }, [query]);
+  }, [searchParams]);
 
   const filters: ProductFilters = useMemo(() => {
     const colorParam = searchParams.get("color");
@@ -68,20 +70,25 @@ export function FilteredCollection({
       maxPrice: Number.isFinite(maxPriceNum) && maxPriceNum > 0 ? maxPriceNum : null,
       attributes,
     };
-  }, [query]);
+  }, [searchParams]);
 
   // Which half is on screen. Everything below reads `scoped`, not `products`, so the chips,
   // the facet rows and the "N products" count all describe the same set — picking
   // accessories drops the length and texture rows, because no accessory carries them.
+  const term = searchParams.get("q")?.trim() ?? "";
+  const results = useMemo(
+    () => (term ? searchCatalog(products, term) : products),
+    [products, term],
+  );
   const type = subcategories ? searchParams.get("type") : null;
   const scoped = useMemo(
     () =>
       type && subcategories
-        ? products.filter(
+        ? results.filter(
             (p) => (p.subcategory ?? subcategoryFor(p.handle, subcategories.defaultKey)) === type,
           )
-        : products,
-    [products, type, subcategories],
+        : results,
+    [results, type, subcategories],
   );
 
   const colorFacet = useMemo(() => extractColorFacet(scoped), [scoped]);
@@ -100,8 +107,16 @@ export function FilteredCollection({
 
   const visible = useMemo(() => {
     const filtered = applyFilters(scoped, filters);
-    return applySort(filtered, sort);
-  }, [scoped, filters, sort]);
+    const sorted = term && sort === "featured" ? filtered : applySort(filtered, sort);
+    if (!filters.colors.length) return sorted;
+    return sorted.map((p) => {
+      const v = p.variants.find(
+        (v) =>
+          v.availableForSale && v.selectedOptions.some((o) => /^(colou?r|ფერი)$/i.test(o.name) && filters.colors.includes(o.value)),
+      );
+      return v ? { ...p, previewVariantId: v.id, featuredImage: v.image ?? p.featuredImage } : p;
+    });
+  }, [scoped, filters, sort, term]);
 
   return (
     <>

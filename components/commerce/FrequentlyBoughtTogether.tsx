@@ -1,5 +1,6 @@
 "use client";
 
+import { useSelection } from "./ProductSelection";
 import { Check } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
@@ -21,9 +22,7 @@ import { cn } from "@/lib/utils";
  * Source of "related" is the same data the PDP already passes to `RelatedProducts`. No new
  * fetching, no new data model — we just present them as a checkable bundle.
  *
- * Variant-aware caveat: uses `variants[0]` (or first available) for each product, including
- * the one currently being viewed. The user can still deselect "this item" in the bundle and
- * use the inline Add-to-bag block above for a specific picked variant.
+ * Keep the primary item in sync with the selected colour and price.
  */
 export function FrequentlyBoughtTogether({
   product,
@@ -37,6 +36,10 @@ export function FrequentlyBoughtTogether({
   const locale = useLocale() as Locale;
   const cart = useCart();
 
+  const { selected: current, invalid } = useSelection();
+  const choice = (p: Product) => p.id === product.id
+    ? current
+    : p.variants.find((v) => v.availableForSale) ?? p.variants[0];
   const items = [product, ...related.slice(0, 2)];
   // Need at least 2 products for the cross-sell to make sense — otherwise it's just the PDP again.
   const [selected, setSelected] = useState<Set<string>>(
@@ -56,21 +59,26 @@ export function FrequentlyBoughtTogether({
 
   const selectedItems = items.filter((p) => selected.has(p.handle));
   const total = selectedItems.reduce((sum, p) => {
-    const v = p.variants[0];
+    const v = choice(p);
     return sum + Number.parseFloat(v?.price.amount ?? "0");
   }, 0);
   const currencyCode = items[0]?.variants[0]?.price.currencyCode ?? "GEL";
-  const canAdd = selectedItems.length > 0;
+  const canAdd = selectedItems.length > 0 && selectedItems.every((item) => {
+    const v = choice(item);
+    return !(item.id === product.id && invalid) && v?.availableForSale && cart.canAdd(v.id, v.quantityAvailable) > 0;
+  });
 
   const onAdd = () => {
+    if (!canAdd) return;
     let added = 0;
     for (const p of selectedItems) {
       // Only a sellable variant, and only if one exists: a bundle must never quietly
       // slip a sold-out item into the bag alongside the ones the shopper picked.
-      const v = p.variants.find((vv) => vv.availableForSale);
+      const v = choice(p);
       if (!v) continue;
       added += cart.addLine({
         variantId: v.id,
+        hasOptions: p.variants.length > 1,
         productHandle: p.handle,
         productTitle: p.title,
         variantTitle: v.title,
@@ -93,7 +101,7 @@ export function FrequentlyBoughtTogether({
         <ul>
           {items.map((p, i) => {
             const isSelected = selected.has(p.handle);
-            const variant = p.variants[0];
+            const variant = choice(p);
             const isThisItem = i === 0;
             return (
               <li
@@ -142,8 +150,14 @@ export function FrequentlyBoughtTogether({
                       <span className="underline-motion">{p.title}</span>
                     </p>
                   </Link>
-                  {isThisItem ? (
-                    <span className="text-[11px] opacity-60">{t("fbtThisItem")}</span>
+                  {/* Which colour is going in, or the shopper cannot tell what the button adds. */}
+                  {p.variants.length > 1 && variant && variant.title !== "Default Title" ? (
+                    <span className="block truncate text-xs opacity-70">
+                      {isThisItem ? `${t("fbtThisItem")} · ` : ""}
+                      {variant.title}
+                    </span>
+                  ) : isThisItem ? (
+                    <span className="text-xs opacity-60">{t("fbtThisItem")}</span>
                   ) : null}
                 </div>
 
@@ -157,7 +171,7 @@ export function FrequentlyBoughtTogether({
 
         <div className="mt-2 flex flex-col gap-2.5 border-t border-black/10 pt-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-[11px] opacity-60">{t("fbtTotal")}</p>
+            <p className="text-xs opacity-60">{t("fbtTotal")}</p>
             <p className="font-display text-xl tabular-nums">
               {formatPrice({ amount: total.toFixed(2), currencyCode }, locale)}
             </p>

@@ -330,7 +330,7 @@ describe("attribute values under their several names", () => {
         slug: "hair",
         price: "80",
         variants: [
-          { id: 5, name: { ka: "შავი" }, price: "80", quantity: 1,
+          { id: 5, name: { ka: "BLACK" }, price: "80", quantity: 1,
             attribute_values: [{ attribute: colour, value_json: "Natural Black" }] },
           { id: 6, name: { ka: "ყავისფერი" }, price: "80", quantity: 1,
             attribute_values: [{ attribute: colour, value_json: "4#" }] },
@@ -338,6 +338,7 @@ describe("attribute values under their several names", () => {
       } as never,
       "ka",
     );
+    expect(p.variants[0].title).toBe("შავი");
     // Labelled by the attribute, translated from the option key, under one group.
     expect(p.options).toEqual([{ name: "ფერი", values: ["შავი", "მუქი ყავისფერი"] }]);
   });

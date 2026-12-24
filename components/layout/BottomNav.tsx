@@ -54,9 +54,11 @@ export function BottomNav() {
   const slot = current === "/" ? 0 : current === "/wishlist" ? 1 : null;
 
   return (
-    // A floating glass pill, icons only — the shape Instagram's newest tab bar has. The wrapper
-    // spans the width but lets taps through, so only the pill itself catches them; the labels
-    // moved to `aria-label` and the active tab is told apart by a filled icon in a soft capsule.
+    // A floating glass pill. The wrapper spans the width but lets taps through, so only the pill
+    // itself catches them. Each tab carries its word under the icon: an icon alone does not say
+    // the same thing to everyone (a heart is "favourites" to some and "like" to others), and
+    // this bar is the only permanent navigation on a phone. The active tab is told apart by a
+    // filled icon in a soft capsule.
     <nav
       aria-label={t("menu")}
       aria-hidden={effectiveHidden}
@@ -83,7 +85,7 @@ export function BottomNav() {
             are never "current", so it fades out instead of pointing at them. */}
         <span
           aria-hidden="true"
-          className="absolute top-1.5 left-1.5 h-11 rounded-full bg-[var(--color-brand-maroon)]/12 transition-[transform,opacity] duration-300 ease-[var(--ease-brand)]"
+          className="absolute top-1.5 left-1.5 h-14 rounded-full bg-[var(--color-brand-maroon)]/12 transition-[transform,opacity] duration-300 ease-[var(--ease-brand)]"
           style={{
             width: "calc((100% - 12px - 12px) / 4)",
             transform: `translateX(calc(${slot ?? 0} * (100% + 4px)))`,
@@ -101,6 +103,7 @@ export function BottomNav() {
           href="/wishlist"
           icon={<Heart size={22} fill={isActive("/wishlist") ? "currentColor" : "none"} strokeWidth={isActive("/wishlist") ? 2 : 1.75} />}
           label={t("wishlist")}
+          tabLabel={t("wishlistTab")}
           active={isActive("/wishlist")}
           badge={wishlist.count}
           onTap={() => setTapped("/wishlist")}
@@ -113,6 +116,7 @@ export function BottomNav() {
             aria-label={t("search")}
           >
             <Search size={22} strokeWidth={1.75} />
+            <TabLabel>{t("search")}</TabLabel>
           </button>
         </li>
         <li>
@@ -138,6 +142,7 @@ export function BottomNav() {
                 />
               ) : null}
             </span>
+            <TabLabel>{t("cart")}</TabLabel>
           </button>
         </li>
       </ul>
@@ -145,10 +150,18 @@ export function BottomNav() {
   );
 }
 
-/** One tab: a 44px-tall pill-shaped target; the active one takes the brand colour. */
+function TabLabel({ children, active = false }: { children: React.ReactNode; active?: boolean }) {
+  return (
+    <span className={cn("max-w-full whitespace-nowrap px-0.5 pb-0.5 text-[11px] leading-[1.4]", active ? "font-semibold" : "font-medium")}>
+      {children}
+    </span>
+  );
+}
+
+/** One tab: a 56px-tall pill-shaped target, icon over word; the active one takes the brand colour. */
 function tabClass(active: boolean) {
   return cn(
-    "relative flex h-11 w-full cursor-pointer items-center justify-center rounded-full transition-colors",
+    "relative flex h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full transition-colors",
     active ? "text-[var(--color-brand-maroon)]" : "text-[var(--color-brand-ink)] active:bg-black/5",
   );
 }
@@ -157,6 +170,7 @@ function NavItem({
   href,
   icon,
   label,
+  tabLabel,
   active,
   badge,
   onTap,
@@ -164,6 +178,8 @@ function NavItem({
   href: string;
   icon: React.ReactNode;
   label: string;
+  /** The short word printed under the icon, where the full name does not fit. */
+  tabLabel?: string;
   active: boolean;
   badge?: number;
   onTap: () => void;
@@ -185,6 +201,7 @@ function NavItem({
             <CountBadge count={badge} className="-top-1.5 -right-2" />
           ) : null}
         </span>
+        <TabLabel active={active}>{tabLabel ?? label}</TabLabel>
       </Link>
     </li>
   );

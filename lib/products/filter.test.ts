@@ -174,6 +174,11 @@ describe("colour, which the catalogue stores two ways", () => {
     expect(facet?.values).toEqual(["მუქი ყავისფერი", "სტაფილოსფერი", "შავი"]);
   });
 
+  it("counts the products carrying each shade, so the common ones can lead", () => {
+    const facet = extractColorFacet([byOption("შავი", "წითელი"), byOption("შავი")]);
+    expect(facet?.counts).toEqual({ შავი: 2, წითელი: 1 });
+  });
+
   it("matches a colour against both shapes, so one chip means one colour", () => {
     // The bug this replaced: two chips both reading "შავი", each finding only its own half.
     expect(applyFilters(products, { ...EMPTY_FILTERS, colors: ["შავი"] })).toHaveLength(2);

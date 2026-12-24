@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Link2, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { orderNumberAction, paymentStateAction } from "@/app/actions/cart";
+import { SuccessNewsletter } from "@/components/checkout/SuccessNewsletter";
 import { OrderNumber } from "@/components/commerce/OrderNumber";
 import { useCart } from "@/lib/cart/store";
 import { loadPendingPayment } from "@/lib/cart/pending-payment";
@@ -153,7 +154,9 @@ export function SuccessOrderDetails({ order, token }: { order?: string; token?: 
 
       {number ? <OrderNumber number={number} size="sm" /> : null}
 
-      <Link href="/" className="btn-ghost mt-1">
+      <SuccessNewsletter />
+
+      <Link href="/" className="btn-ghost mt-1 mb-24 sm:mb-0">
         <ArrowLeft size={14} />
         {tCart("continueShopping")}
       </Link>

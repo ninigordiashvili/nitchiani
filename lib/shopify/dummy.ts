@@ -687,13 +687,13 @@ export const DUMMY_RAW_COLLECTIONS: RawCollection[] = [
     titleEn: "Hair Care",
     titleKa: "თმის მოვლა",
     descriptionEn:
-      "Professional Lorenti care for every day.\n\nTwo-phase leave-in conditioner (400 ml, with biotin or keratin) — no rinsing needed, with built-in heat protection. Hair detangles easily.\n\nGel Wax 08 (150 ml) — strong all-day hold with no greasy residue.\n\nBoth suit natural and synthetic hair alike.\n\nDelivery in 1–3 working days in Tbilisi, 3–7 elsewhere in Georgia. Pickup in Tbilisi is free.",
+      "Professional Agrado and Lorenti care for every day.\n\nAgrado two-phase leave-in conditioner spray (400 ml) — no rinsing needed, with built-in heat protection. Hair detangles easily.\n\nLorenti Gel Wax 08 (150 ml) — strong all-day hold with no greasy residue.\n\nBoth suit natural and synthetic hair alike.\n\nDelivery in 1–3 working days in Tbilisi, 3–7 elsewhere in Georgia. Pickup in Tbilisi is free.",
     descriptionKa:
-      "Lorenti-ს პროფესიონალური საშუალებები ყოველდღიური მოვლისთვის.\n\nორფაზიანი ლივ-ინ კონდიციონერი (400 მლ, ბიოტინით ან კერატინით) — არ საჭიროებს ჩამობანას და აქვს თერმო დამცავი ფუნქცია. თმა ადვილად ივარცხნება.\n\nGel Wax 08 (150 მლ) — ძლიერი ფიქსაცია მთელი დღის განმავლობაში, ცხიმიანი კვალის გარეშე.\n\nორივე შესაფერისია როგორც ბუნებრივი, ასევე ხელოვნური თმისთვის.\n\nმიწოდება თბილისში 1–3 სამუშაო დღეში, რეგიონებში — 3–7 დღეში. თბილისში გატანა უფასოა.",
-    seoTitleKa: "თმის მოვლა — Lorenti კონდიციონერი და თმის ცვილი",
-    seoTitleEn: "Hair Care — Lorenti Leave-In Conditioner & Wax",
-    seoDescriptionKa: "Lorenti-ს ორფაზიანი ლივ-ინ კონდიციონერი და თმის ცვილი ყოველდღიური მოვლისთვის. მიწოდება მთელ საქართველოში ან უფასო გატანა თბილისში.",
-    seoDescriptionEn: "Lorenti two-phase leave-in conditioner and ultra-hold hair wax for everyday care. Delivery across Georgia or free pickup in Tbilisi.",
+      "Agrado-სა და Lorenti-ს პროფესიონალური საშუალებები ყოველდღიური მოვლისთვის.\n\nAgrado-ს ორფაზიანი ლივ-ინ კონდიციონერი-სპრეი (400 მლ) — არ საჭიროებს ჩამობანას და აქვს თერმო დამცავი ფუნქცია. თმა ადვილად ივარცხნება.\n\nLorenti Gel Wax 08 (150 მლ) — ძლიერი ფიქსაცია მთელი დღის განმავლობაში, ცხიმიანი კვალის გარეშე.\n\nორივე შესაფერისია როგორც ბუნებრივი, ასევე ხელოვნური თმისთვის.\n\nმიწოდება თბილისში 1–3 სამუშაო დღეში, რეგიონებში — 3–7 დღეში. თბილისში გატანა უფასოა.",
+    seoTitleKa: "თმის მოვლა — Agrado კონდიციონერი-სპრეი და Lorenti თმის ცვილი",
+    seoTitleEn: "Hair Care — Agrado Leave-In Conditioner Spray & Lorenti Wax",
+    seoDescriptionKa: "Agrado-ს ორფაზიანი ლივ-ინ კონდიციონერი-სპრეი და Lorenti-ს თმის ცვილი ყოველდღიური მოვლისთვის. მიწოდება მთელ საქართველოში ან უფასო გატანა თბილისში.",
+    seoDescriptionEn: "Agrado two-phase leave-in conditioner spray and Lorenti ultra-hold hair wax for everyday care. Delivery across Georgia or free pickup in Tbilisi.",
     // Membership comes from lib/echodesk/categories.ts when the catalog is live.
     products: [],
   },

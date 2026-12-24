@@ -12,6 +12,7 @@ import { formatPrice } from "@/lib/money";
 import { BLUR_DATA_URL, safeImageSrc } from "@/lib/images";
 import { CartUpsellRow } from "@/components/cart/CartUpsellRow";
 import { ClearCartButton } from "@/components/cart/ClearCartButton";
+import { EditLine } from "@/components/cart/EditLine";
 import { CouponField } from "@/components/cart/CouponField";
 import { EmptyCartRecommendations } from "@/components/cart/EmptyCartRecommendations";
 import { FreeShippingProgress } from "@/components/cart/FreeShippingProgress";
@@ -65,7 +66,7 @@ export function CartDrawer({
         aria-modal="true"
         aria-label={t("nav.cart")}
         // A floating panel, inset from the edges and rounded — the same glass as the tab bar and menus.
-        className="absolute top-[calc(0.5rem+env(safe-area-inset-top))] right-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] flex flex-col overflow-hidden rounded-3xl transition-transform duration-200"
+        className="absolute top-[calc(0.5rem+env(safe-area-inset-top))] right-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] flex flex-col overflow-clip rounded-3xl transition-transform duration-200"
         style={{
           background: "color-mix(in oklab, var(--surface) 97%, transparent)",
           backdropFilter: "blur(24px) saturate(1.5)",
@@ -89,13 +90,13 @@ export function CartDrawer({
         {/* `mx-4` instead of `px-4` on every divider-bearing block in the drawer — the
             border-b/t are then inset 16px on both sides, symmetric. Content still sits
             16px from the drawer edges because the parent margin replaces the padding. */}
-        <div className="mx-4 flex h-14 items-center justify-between gap-3 border-b border-black/10">
+        <div className="mx-4 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-black/10">
           {/* The count as a labelled pill ("2 ნივთი"): a bare "· 2" after the title read as
               decoration, not as how many things are in the bag. */}
           <span className="flex flex-shrink-0 items-center gap-2 text-[15px] font-semibold whitespace-nowrap">
             {t("nav.cart")}
             {cart.totalQuantity > 0 ? (
-              <span className="rounded-full bg-[var(--color-brand-ink)] px-2.5 py-1 text-[11px] leading-none whitespace-nowrap font-medium tabular-nums text-[var(--color-brand-cream)]">
+              <span className="rounded-full bg-[var(--color-brand-ink)] px-2.5 py-1 text-xs leading-none whitespace-nowrap font-medium tabular-nums text-[var(--color-brand-cream)]">
                 {t("cart.itemsCount", { count: cart.totalQuantity })}
               </span>
             ) : null}
@@ -125,11 +126,11 @@ export function CartDrawer({
                 Without it, the scrollbar reclaims ~15px from the right edge of every
                 child — dividers + the upsell row appear right-margined while left-aligned
                 content stays flush. Native scroll (touch / wheel) still works. */}
-            <div className="no-scrollbar flex-1 overflow-y-auto">
+            <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
               <ul className="py-4">
                 {cart.lines.map((line) => (
                   <li key={line.variantId} className="mx-4 flex gap-3 border-b border-black/5 py-4 last:border-b-0">
-                    <div className="relative aspect-[4/5] w-20 flex-shrink-0 overflow-hidden rounded-md bg-white">
+                    <div className="relative aspect-[4/5] w-16 min-[375px]:w-20 self-start flex-shrink-0 overflow-hidden rounded-md bg-white">
                       <Image
                         src={safeImageSrc(line.image.url)}
                         alt={line.image.altText}
@@ -140,23 +141,23 @@ export function CartDrawer({
                         className="object-contain"
                       />
                     </div>
-                    <div className="flex flex-1 flex-col justify-between">
+                    <div className="flex min-w-0 flex-1 flex-col justify-between">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <p className="text-sm leading-tight font-medium">{line.productTitle}</p>
-                          <p className="text-xs opacity-60">{line.variantTitle}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => cart.removeLine(line.variantId)}
                           aria-label={t("cart.remove")}
-                          className="-mt-1 -mr-1 flex h-7 w-7 flex-shrink-0 cursor-pointer items-center justify-center rounded-full opacity-50 transition-opacity hover:opacity-100"
+                          className="-mt-2 -mr-2 flex h-11 w-11 flex-shrink-0 cursor-pointer items-center justify-center rounded-full opacity-70 transition hover:bg-black/5 hover:opacity-100"
                         >
-                          <X size={14} />
+                          <X size={20} />
                         </button>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 rounded-full border border-black/10">
+                      <EditLine line={line} active={open} />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-1 min-[375px]:gap-2 rounded-full border border-black/10">
                           <button
                             type="button"
                             aria-label={t("nav.decreaseQuantity")}

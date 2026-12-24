@@ -1,7 +1,7 @@
-import { ArrowRight, CreditCard, MessageCircle, RotateCcw, Truck } from "lucide-react";
+import { CreditCard, Facebook, Instagram, RotateCcw, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { getWhatsAppNumber } from "@/components/brand/WhatsAppIcon";
-import { ChatTrigger } from "@/components/ui/ChatTrigger";
+import { getWhatsAppNumber, WhatsAppIcon } from "@/components/brand/WhatsAppIcon";
+import { BUSINESS } from "@/lib/business";
 
 /**
  * Combined "we got you" block for the PDP right column. Replaces the older pair of
@@ -9,13 +9,12 @@ import { ChatTrigger } from "@/components/ui/ChatTrigger";
  * adjacent jobs — three passive trust pillars on top, the active help affordance at the
  * bottom, all inside a single bordered card.
  *
- * The help row opens the on-site chat widget. It keeps a WhatsApp deep link (prefilled
- * with the product title) purely as the fallback for when the widget hasn't mounted.
+ * The last row points to WhatsApp, Instagram and Facebook for real photos and videos. The
+ * WhatsApp link is prefilled with the product title.
  *
- * Reuses the existing translations from `home.trust.*` and `product.askQuestion*` so the
- * merge is a layout consolidation, not a content rewrite.
+ * Reuses the existing translations from `home.trust.*` and `product.realMediaCta`.
  *
- * Server component apart from the chat row, which delegates its click to `ChatTrigger`.
+ * Server component.
  */
 export function PdpAssurance({ productTitle }: { productTitle: string }) {
   const tTrust = useTranslations("home.trust");
@@ -64,36 +63,35 @@ export function PdpAssurance({ productTitle }: { productTitle: string }) {
         ))}
       </ul>
 
-      <ChatTrigger
-        fallbackHref={whatsappHref}
-        className="group flex w-full cursor-pointer items-center gap-3 border-t border-black/10 p-4 text-left transition-colors hover:bg-[color-mix(in_oklab,var(--color-brand-maroon)_10%,transparent)]"
-        style={{
-          background:
-            "color-mix(in oklab, var(--color-brand-maroon) 6%, transparent)",
-        }}
+      {/* Last row: where to ask for real photos and videos. Three labelled buttons the size of
+          the site's other controls rather than bare icons, so it is obvious what each opens.
+          It replaced the "Got a question?" chat row — these are the same people, one tap away
+          on the channels they already use. */}
+      <div
+        className="border-t border-black/10 p-4"
+        style={{ background: "color-mix(in oklab, var(--color-brand-maroon) 6%, transparent)" }}
       >
-        <span
-          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full"
-          style={{
-            background: "var(--color-brand-maroon)",
-            color: "var(--color-brand-cream)",
-          }}
-        >
-          <MessageCircle size={16} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium leading-tight">
-            {tProduct("askQuestion")}
-          </p>
-          <p className="mt-0.5 text-xs opacity-70">
-            {tProduct("askQuestionDesc")}
-          </p>
-        </div>
-        <ArrowRight
-          size={16}
-          className="flex-shrink-0 opacity-50 transition-transform group-hover:translate-x-0.5"
-        />
-      </ChatTrigger>
+        <p className="text-sm font-medium leading-snug">{tProduct("realMediaCta")}</p>
+        <ul className="mt-3 grid grid-cols-3 gap-2">
+          {[
+            { key: "whatsapp", href: whatsappHref, label: "WhatsApp", icon: <WhatsAppIcon size={16} /> },
+            { key: "instagram", href: `https://instagram.com/${process.env.NEXT_PUBLIC_INSTAGRAM_HANDLE ?? "Nitchiani.shop"}`, label: "Instagram", icon: <Instagram size={16} /> },
+            { key: "facebook", href: BUSINESS.facebookUrl, label: "Facebook", icon: <Facebook size={16} /> },
+          ].map((c) => (
+            <li key={c.key}>
+              <a
+                href={c.href}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-black/15 bg-white px-1 text-[12px] font-medium transition-colors hover:border-black/40"
+              >
+                <span className="flex-shrink-0 text-[var(--color-brand-maroon)]">{c.icon}</span>
+                <span className="truncate">{c.label}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

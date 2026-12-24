@@ -68,10 +68,10 @@ export function ContactFloater() {
   const whatsappNumber = getWhatsAppNumber();
   const instagramHandle = process.env.NEXT_PUBLIC_INSTAGRAM_HANDLE ?? "Nitchiani.shop";
 
-  // Mobile: lift just above the BottomNav (4.5rem) + iOS safe-area. Desktop (sm+): handled
+  // Mobile: lift just above the BottomNav (5.3rem) + iOS safe-area. Desktop (sm+): handled
   // by the `sm:bottom-2` class which overrides this value.
   const baseBottomStyle = {
-    bottom: "calc(4.5rem + env(safe-area-inset-bottom))",
+    bottom: "calc(5.3rem + env(safe-area-inset-bottom))",
   };
 
   return (

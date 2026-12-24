@@ -3,9 +3,8 @@
 import { ArrowRight, Search, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { searchAction } from "@/app/actions/search";
-import { CATEGORIES } from "@/lib/categories";
 import { ProductGrid } from "@/components/commerce/ProductGrid";
 import type { Locale } from "@/lib/i18n/config";
 import { Link } from "@/lib/i18n/routing";
@@ -14,11 +13,6 @@ import { useCartOpen } from "@/lib/cart/store";
 import { useFocusTrap } from "@/lib/ui/use-focus-trap";
 import { useOverlays } from "@/lib/ui/overlays";
 import { useSwipeDismiss } from "@/lib/ui/use-swipe-dismiss";
-
-// Shortcuts shown on an empty search. Taken from the shared category list rather than a
-// hand-written pair, which is how this ended up still pointing at loc-care after the set was
-// renamed. First two only — the panel is a quick nudge, not a second navigation.
-const POPULAR = CATEGORIES.slice(0, 2);
 
 export function SearchOverlay() {
   const t = useTranslations();
@@ -37,7 +31,9 @@ export function SearchOverlay() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Product[]>([]);
-  const [isPending, startTransition] = useTransition();
+  const [suggestion, setSuggestion] = useState<string | null>(null);
+  const [corrected, setCorrected] = useState(false);
+  const [resolvedQuery, setResolvedQuery] = useState("");
   const { dragOffset, handlers } = useSwipeDismiss({
     direction: "up",
     onDismiss: onClose,
@@ -77,6 +73,8 @@ export function SearchOverlay() {
     }
     setQuery("");
     setResults([]);
+    setSuggestion(null);
+    setCorrected(false);
   }, [open]);
 
   // ESC closes the overlay.
@@ -91,23 +89,33 @@ export function SearchOverlay() {
   // Debounced search — kick off the action 200ms after the last keystroke.
   useEffect(() => {
     const trimmed = query.trim();
-    if (!trimmed) {
+    if (!open || !trimmed) {
       setResults([]);
+      setSuggestion(null);
+      setCorrected(false);
+      setResolvedQuery("");
       return;
     }
-    const id = setTimeout(() => {
-      startTransition(async () => {
-        const r = await searchAction(trimmed, locale);
-        setResults(r);
-      });
+    let stale = false;
+    const id = setTimeout(async () => {
+      const found = await searchAction(trimmed, locale).catch(() => ({ products: [], suggestion: null, corrected: false }));
+      if (stale) return;
+      setResults(found.products);
+      setSuggestion(found.suggestion);
+      setCorrected(found.corrected);
+      setResolvedQuery(trimmed);
     }, 200);
-    return () => clearTimeout(id);
-  }, [query, locale]);
+    return () => {
+      stale = true;
+      clearTimeout(id);
+    };
+  }, [query, locale, open]);
 
   const trimmed = query.trim();
+  const isPending = resolvedQuery !== trimmed;
   const showEmpty = !trimmed;
   const showNoResults = !!trimmed && !isPending && results.length === 0;
-  const showResults = !!trimmed && results.length > 0;
+  const showResults = !!trimmed && !isPending && results.length > 0;
 
   return (
     <div
@@ -175,16 +183,20 @@ export function SearchOverlay() {
             {showEmpty && (
               <>
                 <p className="label-eyebrow mb-3">{t("search.popularEyebrow")}</p>
+                {/* Words, not just categories: what people actually type. One tap searches. */}
                 <div className="flex flex-wrap gap-2">
-                  {POPULAR.map((p) => (
-                    <Link
-                      key={p.handle}
-                      href={`/shop/${p.handle}`}
-                      onClick={onClose}
-                      className="rounded-full border border-black/15 px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors hover:bg-[var(--text-primary)] hover:text-[var(--surface)]"
+                  {(t.raw("search.popularTerms") as string[]).map((term) => (
+                    <button
+                      key={term}
+                      type="button"
+                      onClick={() => {
+                        setQuery(term);
+                        inputRef.current?.focus();
+                      }}
+                      className="min-h-11 cursor-pointer rounded-full border border-black/20 bg-white/70 px-4 text-[15px] font-medium transition-colors hover:border-black/50"
                     >
-                      {t(`nav.${p.labelKey}`)}
-                    </Link>
+                      {term}
+                    </button>
                   ))}
                 </div>
               </>
@@ -193,6 +205,37 @@ export function SearchOverlay() {
             {showNoResults && (
               <div className="py-10 text-center">
                 <p className="text-sm opacity-70">{t("search.noResults", { query: trimmed })}</p>
+                {suggestion ? (
+                  <p className="mt-4 text-base">
+                    {t("search.didYouMean")}{" "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery(suggestion);
+                        inputRef.current?.focus();
+                      }}
+                      className="cursor-pointer font-semibold text-[var(--color-brand-maroon)] underline underline-offset-4"
+                    >
+                      {suggestion}
+                    </button>
+                    ?
+                  </p>
+                ) : null}
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  {(t.raw("search.popularTerms") as string[]).slice(0, 4).map((term) => (
+                    <button
+                      key={term}
+                      type="button"
+                      onClick={() => {
+                        setQuery(term);
+                        inputRef.current?.focus();
+                      }}
+                      className="min-h-11 cursor-pointer rounded-full border border-black/20 bg-white/70 px-4 text-[15px] font-medium"
+                    >
+                      {term}
+                    </button>
+                  ))}
+                </div>
                 <Link href="/shop" onClick={onClose} className="btn-ghost mt-5 inline-flex">
                   {t("search.noResultsCta")}
                 </Link>
@@ -203,12 +246,14 @@ export function SearchOverlay() {
               // Closing the overlay on click bubbles from any tap on a result card. The Link inside
               // the card handles navigation; this just clears the overlay state alongside it.
               <div onClick={onClose}>
-                {/* Plain "See all" to the full catalogue. It used to name the dominant
-                    category of the results — but products carry no category label since the
-                    move to EchoDesk, so it rendered as a bare dash and linked to `/shop/`
-                    with an empty handle. */}
+                {corrected && suggestion ? (
+                  <p className="mb-3 text-center text-sm opacity-75">
+                    {t("search.showingFor")}
+                    <strong className="font-semibold">{suggestion}</strong>
+                  </p>
+                ) : null}
                 <div className="mb-4 text-center">
-                  <Link href="/shop" className="btn-ghost inline-flex">
+                  <Link href={`/shop?q=${encodeURIComponent(corrected && suggestion ? suggestion : trimmed)}`} className="btn-ghost inline-flex">
                     {t("search.viewAll")}
                     <ArrowRight size={14} />
                   </Link>

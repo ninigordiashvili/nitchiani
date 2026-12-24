@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scoreForQuery } from "./match";
+import { scoreForQuery, searchCatalog } from "./match";
 
 const bonnet = {
   title: "ატლასის ქუდი თმისთვის — ყავისფერი",
@@ -46,5 +46,33 @@ describe("scoreForQuery", () => {
     // "ატ" is a prefix of "ატლასის" but under the four-character floor, so only a real
     // substring hit counts — and that one is genuine.
     expect(scoreForQuery(hair, "ატ")).toBe(0);
+  });
+});
+
+describe("colour searches", () => {
+  const product = {
+    title: "მონიკა - ხვეული თმა",
+    productTypeHandle: "hair-extensions",
+    variants: [
+      { id: "1", selectedOptions: [{ value: "წითელი" }], availableForSale: true },
+      {
+        id: "2",
+        selectedOptions: [{ value: "შავი" }],
+        availableForSale: true,
+        image: { url: "black.webp" },
+      },
+    ],
+  };
+  it.each(["შავი თმა", "shavi tma", "monika black", "ხუჭუჭა შავი"])(
+    "previews the matching shade for %s",
+    (query) => {
+      const [result] = searchCatalog([product as never], query);
+      expect(result.previewVariantId).toBe("2");
+      expect(result.featuredImage.url).toBe("black.webp");
+      expect(product.variants[0].id).toBe("1");
+    },
+  );
+  it("does not combine words from two different shades", () => {
+    expect(searchCatalog([product as never], "წითელი შავი")).toHaveLength(0);
   });
 });

@@ -32,12 +32,22 @@ describe("attribute facets", () => {
     const hair = (h: string, a: Product["attributes"]) => ({ ...p(h, a), productTypeHandle: "hair-extensions" }) as Product;
     const care = (h: string, a: Product["attributes"]) => ({ ...p(h, a), productTypeHandle: "hair-care" }) as Product;
     const facets = extractAttributeFacets([
-      care("c1", [{ key: "volume", name: "Volume", values: ["150 ml"] }]),
-      care("c2", [{ key: "volume", name: "Volume", values: ["400 ml"] }]),
+      care("c1", [{ key: "scent", name: "Scent", values: ["Mint"] }]),
+      care("c2", [{ key: "scent", name: "Scent", values: ["Rose"] }]),
       hair("h1", [{ key: "length", name: "Length", values: ["51 cm"] }]),
       hair("h2", [{ key: "length", name: "Length", values: ["56 cm"] }]),
     ]);
-    expect(facets.map((f) => f.key)).toEqual(["length", "volume"]);
+    expect(facets.map((f) => f.key)).toEqual(["length", "scent"]);
+  });
+
+  it("never offers the attributes that are details, not ways to browse", () => {
+    const mk = (h: string, v: string) =>
+      p(h, [
+        { key: "tip", name: "ბოლოს ფორმა", values: [v] },
+        { key: "vol", name: "მოცულობა", values: [v] },
+        { key: "pre", name: "Pre-stretched", values: [v] },
+      ]);
+    expect(extractAttributeFacets([mk("a", "1"), mk("b", "2")])).toEqual([]);
   });
 
   it("hides an attribute where every product shares one value", () => {

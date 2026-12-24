@@ -49,7 +49,7 @@ export function SizeGuideButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex cursor-pointer items-center gap-1 text-[11px] opacity-70 underline-offset-2 hover:underline hover:opacity-100"
+        className="inline-flex cursor-pointer items-center gap-1 text-xs opacity-70 underline-offset-2 hover:underline hover:opacity-100"
       >
         <Ruler size={12} />
         {t("sizeGuide")}
@@ -100,7 +100,7 @@ export function SizeGuideButton() {
               <p className="label-eyebrow mb-3">{t("sizeGuideLength")}</p>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-[10px] tracking-[0.14em] uppercase opacity-60">
+                  <tr className="text-left text-[11px] tracking-[0.14em] uppercase opacity-60">
                     {showInches ? <th className="pb-2 font-medium">{t("sizeGuideLengthIn")}</th> : null}
                     <th className="pb-2 font-medium">{t("sizeGuideLengthCm")}</th>
                     <th className="pb-2 font-medium">{t("sizeGuideFallsAt")}</th>

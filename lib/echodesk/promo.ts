@@ -22,6 +22,8 @@ export type PromoValidation = {
 export async function validatePromo(
   code: string,
   subtotal: number,
+  /** Seconds the answer may be reused. Omit for a live check (the cart and checkout). */
+  cacheSeconds?: number,
 ): Promise<PromoValidation | null> {
   if (!API_URL) return null;
   const trimmed = code.trim();
@@ -31,7 +33,7 @@ export async function validatePromo(
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ code: trimmed, subtotal: subtotal.toFixed(2) }),
-    cache: "no-store",
+    ...(cacheSeconds ? { next: { revalidate: cacheSeconds } } : { cache: "no-store" as const }),
   }).catch(() => null);
 
   // A network failure is not "invalid" — returning null lets the caller refuse the order

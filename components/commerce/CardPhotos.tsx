@@ -6,7 +6,6 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { BLUR_DATA_URL } from "@/lib/images";
 import type { ImageRef } from "@/lib/shopify/types";
-import { cn } from "@/lib/utils";
 
 /**
  * The photos on a product card, browsable in place.
@@ -15,7 +14,7 @@ import { cn } from "@/lib/utils";
  * second angle, the colour that is actually in stock, the pack shot, all went unseen by anyone
  * who didn't tap first. Here the rail is a native horizontal scroller: a thumb swipes it on a
  * phone, and on a pointer device the arrows appear on hover, since there is nothing to swipe
- * with. Dots say how many there are and where you are.
+ * with. A counter shows how many there are and where you are.
  *
  * Every control stops the click from reaching the card's link, which otherwise opens quick
  * view — browsing the photos is the one gesture here that should not navigate.
@@ -25,14 +24,15 @@ export function CardPhotos({
   alt,
   sizes,
   priority = false,
+  onPhoto,
 }: {
   images: ImageRef[];
   alt: string;
   sizes: string;
   priority?: boolean;
+  onPhoto: (url: string) => void;
 }) {
   const t = useTranslations("product");
-  const tNav = useTranslations("nav");
   const railRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   // The other slides are markup until someone reaches for them. Rendering all of them up
@@ -47,12 +47,13 @@ export function CardPhotos({
     wake();
     const index = Math.max(0, Math.min(images.length - 1, i));
     rail.scrollTo({ left: rail.clientWidth * index, behavior: "smooth" });
-    // Set it here as well as on scroll: the dots should answer the tap immediately rather
+    // Set it here as well as on scroll: the counter should answer the tap immediately rather
     // than when the smooth scroll gets there.
     setActive(index);
+    onPhoto(images[index].url);
   };
 
-  // Browsing is not navigating. Without this, every arrow and dot would also open quick view.
+  // Browsing is not navigating. Without this, every arrow would also open quick view.
   const control = (fn: () => void) => (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -69,7 +70,13 @@ export function CardPhotos({
         onScroll={(e) => {
           wake();
           const rail = e.currentTarget;
-          if (rail.clientWidth > 0) setActive(Math.round(rail.scrollLeft / rail.clientWidth));
+          if (rail.clientWidth > 0) {
+            const index = Math.round(rail.scrollLeft / rail.clientWidth);
+            if (images[index] && index !== active) {
+              setActive(index);
+              onPhoto(images[index].url);
+            }
+          }
         }}
         className="no-scrollbar absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
       >
@@ -82,7 +89,7 @@ export function CardPhotos({
             key={`${img.url}-${i}`}
             className="relative h-full w-full flex-shrink-0 snap-center overflow-hidden"
           >
-            {i === 0 || woken ? (
+            {i === 0 || (woken && Math.abs(i - active) <= 1) ? (
               <Image
                 src={img.url}
                 // Only the first shot names the product; the rest are the same thing from
@@ -122,25 +129,9 @@ export function CardPhotos({
         <ChevronRight size={16} />
       </button>
 
-      {/* Left of centre, clear of the add button in the bottom-right corner. */}
-      <ul className="pointer-events-none absolute inset-x-0 bottom-2.5 flex justify-center gap-1.5 pr-10 pl-2">
-        {images.map((img, i) => (
-          <li key={`dot-${img.url}-${i}`}>
-            <button
-              type="button"
-              onClick={control(() => scrollTo(i))}
-              aria-label={tNav("showImage", { n: i + 1 })}
-              aria-current={i === active}
-              className={cn(
-                "pointer-events-auto block h-1.5 w-1.5 cursor-pointer rounded-full transition-all",
-                i === active
-                  ? "w-3.5 bg-[var(--color-brand-ink)]"
-                  : "bg-[var(--color-brand-ink)]/25 hover:bg-[var(--color-brand-ink)]/50",
-              )}
-            />
-          </li>
-        ))}
-      </ul>
+      <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-white/95 px-2 py-1 text-xs tabular-nums">
+        {active + 1} / {images.length}
+      </span>
     </>
   );
 }

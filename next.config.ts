@@ -65,12 +65,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // Read by lib/image-loader.ts, which has to know whether Netlify's Image CDN is there.
-  env: { NEXT_PUBLIC_IMAGE_CDN: process.env.NETLIFY ? "netlify" : "" },
   images: {
-    // See lib/image-loader.ts: EchoDesk photos skip the Image CDN; everything else uses it.
-    loader: "custom",
-    loaderFile: "./lib/image-loader.ts",
     /**
      * Both of these are honoured by `next start` and ignored in production, because Netlify
      * serves `/_next/image` from its own Image CDN rather than through Next's optimizer.
@@ -89,7 +84,7 @@ const nextConfig: NextConfig = {
      * Both are kept so the local production build and any non-Netlify host still get the
      * intended behaviour.
      */
-    formats: ["image/avif", "image/webp"],
+    formats: ["image/webp"],
     /**
      * Next's defaults with 192 and 448 added. These are the candidate widths offered for the
      * fixed-pixel slots — the rail thumbnails, the gallery and cart thumbs — and the default
