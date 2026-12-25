@@ -94,8 +94,8 @@
     "bonnets": "Bonnets",
     "durags": "Durags",
     "hairExtensionsClipIn": "Clip-in",
-    "hairExtensionsBraids": "For braids",
-    "hairExtensionsCurls": "For afro curls"
+    "hairExtensionsBraids": "Braids",
+    "hairExtensionsCurls": "Afro curls"
   },
   "product": {
     "comingSoonHint": "we will stock this model soon",
@@ -303,6 +303,7 @@
     "comingSoon": "Coming soon",
     "receiveHow": "How would you like to receive it?",
     "pickupAtStore": "Pick up in Tbilisi",
+    "openInMaps": "Open in Maps",
     "pickupDetails": "Pickup address",
     "courierDelivery": "Courier delivery",
     "courierPricedByAddress": "priced by address",
@@ -439,8 +440,7 @@
     "selectedFilters": "Selected",
     "removeFilter": "Remove",
     "facetAnd": "{a} & {b}",
-    "filters": "Filters",
-    "allTypes": "All"
+    "filters": "Filters"
   },
   "reviews": {
     "title": "Reviews",
@@ -470,6 +470,13 @@
   "orderStatus": {
     "eyebrow": "Order status",
     "title": "Track your order",
+    "headline1": "Your order has been received",
+    "headline2": "Payment confirmed — we will start preparing it soon",
+    "headline3": "We are preparing your order",
+    "headline4": "Your order is on its way",
+    "trackBig": "See the courier on the map",
+    "stepOf": "Step {current} of {total}",
+    "detailsToggle": "Order details",
     "liveTitle": "Your order",
     "intro": "After you place an order you will receive a confirmation by email or WhatsApp, and when it is dispatched, an SMS with a tracking link. The easiest way is to open the link in the message — it shows your order directly.",
     "liveIntro": "Your order's current status. The highlighted step is where your order is right now.",

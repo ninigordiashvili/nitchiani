@@ -101,12 +101,14 @@ export function LocalePrompt() {
       className="absolute inset-x-0 top-0 z-[60] border-b border-black/10 shadow-sm"
       style={{ background: "var(--surface)" }}
     >
-      <div className="container-shop flex items-center justify-center gap-3 py-2 pr-12 text-center text-[13px] sm:pr-14">
-        <span className="opacity-80">{sentence}</span>
+      <div className="container-shop flex items-center justify-center gap-1 py-1 pr-12 text-center text-[13px] sm:gap-3 sm:pr-14">
+        {/* The sentence goes on a narrow phone: with it, the line broke in two and the banner grew
+            to nearly twice the height. The button names the language by itself. */}
+        <span className="opacity-80 max-[419px]:hidden">{sentence}</span>
         <button
           type="button"
           onClick={switchLocale}
-          className="flex-shrink-0 font-medium underline-offset-2 hover:underline"
+          className="flex min-h-11 flex-shrink-0 cursor-pointer items-center px-2 font-medium underline underline-offset-2"
           style={{ color: "var(--color-brand-maroon)" }}
         >
           {copy.switchCta}

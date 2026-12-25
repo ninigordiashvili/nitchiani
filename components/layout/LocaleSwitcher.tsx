@@ -55,7 +55,7 @@ export function LocaleSwitcher({ locale }: { locale: Locale }) {
         aria-expanded={open}
         aria-haspopup="true"
         aria-label={`${t("language")} · ${t("currency")}`}
-        className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-black/5"
+        className="inline-flex h-11 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-medium uppercase tracking-[0.1em] transition-colors hover:bg-black/5"
       >
         <span>{locale}</span>
         <ChevronDown
@@ -117,7 +117,7 @@ export function LocaleSwitcher({ locale }: { locale: Locale }) {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="px-3 py-2">
-      <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.16em] opacity-60">{label}</p>
+      <p className="mb-1.5 text-xs font-medium uppercase tracking-[0.16em] opacity-60">{label}</p>
       <div className="flex gap-1.5">{children}</div>
     </div>
   );

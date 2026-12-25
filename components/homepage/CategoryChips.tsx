@@ -36,7 +36,7 @@ export function CategoryChips() {
             prefetch
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "flex-shrink-0 snap-start rounded-full border px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors",
+              "flex min-h-11 flex-shrink-0 snap-start items-center rounded-full border px-4 py-2 text-[13px] font-medium uppercase tracking-[0.14em] transition-colors",
               isActive
                 ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--surface)]"
                 : "border-black/15 hover:bg-[var(--text-primary)] hover:text-[var(--surface)]",

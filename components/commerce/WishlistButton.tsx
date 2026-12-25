@@ -55,7 +55,7 @@ export function WishlistButton({
       aria-label={saved ? t("removeAria") : t("addAria")}
       aria-pressed={saved}
       className={cn(
-        "wishlist-btn relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full backdrop-blur-sm transition-colors",
+        "wishlist-btn relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full backdrop-blur-sm transition-colors",
         className,
       )}
     >

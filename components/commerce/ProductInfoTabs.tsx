@@ -77,7 +77,7 @@ export function ProductInfoTabs({
               aria-controls={`${baseId}-${x.id}-panel`}
               onClick={() => setTab(x.id)}
               className={cn(
-                "label-eyebrow -mb-px cursor-pointer border-b-2 px-0.5 pb-3 !text-[13px] transition-colors",
+                "label-eyebrow -mb-px min-h-11 cursor-pointer border-b-2 px-0.5 pb-3 !text-[13px] transition-colors",
                 on
                   ? "border-[var(--color-brand-ink)] opacity-100"
                   : "border-transparent opacity-70 hover:opacity-90",

@@ -94,8 +94,8 @@
     "bonnets": "ბონეტი",
     "durags": "დურაგი",
     "hairExtensionsClipIn": "ჩასამაგრებელი",
-    "hairExtensionsBraids": "ნაწნავებისთვის",
-    "hairExtensionsCurls": "აფრო ხვეულებისთვის"
+    "hairExtensionsBraids": "ნაწნავები",
+    "hairExtensionsCurls": "აფრო ხვეულები"
   },
   "product": {
     "comingSoonHint": "ამ მოდელს მალე დავამატებთ",
@@ -140,7 +140,7 @@
     "productDetails": "პროდუქტის დეტალები",
     "specifications": "მახასიათებლები",
     "lowStockTitle": "{count, plural, one {დარჩენილია 1 ცალი} other {დარჩენილია # ცალი}}",
-    "lowStockBadge": "დარჩენილია {count}ც",
+    "lowStockBadge": "დარჩა {count}ც",
     "deliveryTitle": "მიწოდება მთელ საქართველოში",
     "pickupTitle": "უფასო გატანა თბილისში",
     "zoomOpen": "სურათის გადიდება",
@@ -303,6 +303,7 @@
     "comingSoon": "მალე",
     "receiveHow": "როგორ გსურთ მიღება?",
     "pickupAtStore": "თავად გავიტან თბილისში",
+    "openInMaps": "გახსენი რუკაზე",
     "pickupDetails": "გამოტანის მისამართი",
     "courierDelivery": "კურიერმა მომიტანოს",
     "courierPricedByAddress": "ფასი მისამართის მიხედვით",
@@ -439,8 +440,7 @@
     "selectedFilters": "არჩეული",
     "removeFilter": "მოხსნა",
     "facetAnd": "{a} და {b}",
-    "filters": "ფილტრები",
-    "allTypes": "ყველა"
+    "filters": "ფილტრები"
   },
   "reviews": {
     "title": "მიმოხილვები",
@@ -470,6 +470,13 @@
   "orderStatus": {
     "eyebrow": "შეკვეთის სტატუსი",
     "title": "შენი შეკვეთის თვალყურის დევნება",
+    "headline1": "შენი შეკვეთა მიღებულია",
+    "headline2": "გადახდა დადასტურდა — მალე დავიწყებთ მომზადებას",
+    "headline3": "ვამზადებთ შენს შეკვეთას",
+    "headline4": "შენი შეკვეთა გზაშია",
+    "trackBig": "ნახე კურიერი რუკაზე",
+    "stepOf": "ეტაპი {current} / {total}",
+    "detailsToggle": "შეკვეთის დეტალები",
     "liveTitle": "შენი შეკვეთა",
     "intro": "შეკვეთის გაფორმების შემდეგ მიიღებთ დადასტურებას ელ-ფოსტით ან WhatsApp-ით, ხოლო გაგზავნისას - SMS-ის თვალყურის დევნების (tracking) ბმულით. უმარტივესია, გახსნათ ბმული შეტყობინებიდან - ის პირდაპირ თქვენს შეკვეთას აჩვენებს.",
     "liveIntro": "შეკვეთის მიმდინარე სტატუსი. გამოკვეთილი ეტაპი გვიჩვენებს, სადაც შენი შეკვეთა ახლა იმყოფება.",

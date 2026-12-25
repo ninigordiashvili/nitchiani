@@ -615,7 +615,12 @@ export function AddressPicker({
       })()}
 
       {mapOpen ? (
-        <div className="mt-2">
+        // The whole picker sits inside the address field's <label>, so a tap on the map counts as
+        // a tap on the label — and the browser's answer to that is to focus the input, which on a
+        // phone raises the keyboard right after the pin lands (and after `dismissKeyboard` has
+        // just closed it). Cancelling the click's default stops the label from forwarding it;
+        // the map's own handlers are not affected, and its zoom buttons still work.
+        <div className="mt-2" onClick={(e) => e.preventDefault()}>
           <div
             ref={mapNodeRef}
             className={cn(

@@ -226,15 +226,15 @@ export function CollectionToolbar({
 
       {/* Two equal, full-width buttons on a phone: both are things to press, and a lone
           sort control under the filter button read as an afterthought. */}
-      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:justify-between">
+      <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] items-center gap-2 sm:flex sm:justify-between">
         <button
           type="button"
           onClick={() => setOpenOnMobile((v) => !v)}
           aria-expanded={openOnMobile}
-          className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[var(--color-brand-ink)] bg-[var(--color-brand-ink)] px-3 py-1.5 text-[15px] whitespace-nowrap font-medium text-[var(--color-brand-cream)] shadow-md outline-none hover:bg-black focus-visible:ring-2 focus-visible:ring-[var(--color-brand-maroon)] sm:min-h-10 sm:text-sm"
+          className="inline-flex min-h-12 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[var(--color-brand-ink)] bg-[var(--color-brand-ink)] px-3 py-1.5 text-[15px] whitespace-nowrap font-medium max-[359px]:gap-1 max-[359px]:px-2.5 max-[359px]:text-sm text-[var(--color-brand-cream)] shadow-md outline-none hover:bg-black focus-visible:ring-2 focus-visible:ring-[var(--color-brand-maroon)] sm:min-h-10 sm:text-sm"
         >
-          <SlidersHorizontal size={16} aria-hidden className="flex-shrink-0" />
-          {t("filters")}
+          <SlidersHorizontal size={16} aria-hidden className="flex-shrink-0 max-[329px]:hidden" />
+          <span className="min-w-0 truncate">{t("filters")}</span>
           {activeFilterCount > 0 ? (
             <span
               className="rounded-full px-2 text-xs tabular-nums"
@@ -246,11 +246,11 @@ export function CollectionToolbar({
           <ChevronDown
             size={16}
             aria-hidden
-            className={cn("flex-shrink-0 transition-transform", openOnMobile && "rotate-180")}
+            className={cn("flex-shrink-0 transition-transform max-[359px]:hidden", openOnMobile && "rotate-180")}
           />
         </button>
 
-        <div className="inline-flex items-center gap-2 text-xs sm:text-sm max-sm:[&>div]:w-full max-sm:[&_button]:w-full max-sm:[&_button]:min-h-12 max-sm:[&_button]:justify-center">
+        <div className="inline-flex min-w-0 items-center gap-2 text-xs sm:text-sm max-sm:[&>div]:w-full max-sm:[&>div]:min-w-0 max-sm:[&_button]:w-full max-sm:[&_button]:min-h-12 max-sm:[&_button]:justify-center">
           <span className="hidden opacity-75 sm:inline">{t("sortLabel")}</span>
           <Select
             value={sort}

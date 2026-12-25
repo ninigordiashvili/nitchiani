@@ -31,11 +31,11 @@ export function BackButton() {
   };
 
   return (
-    <div className="container-shop py-4 sm:py-5">
+    <div className="container-shop py-1 sm:py-3">
       <button
         type="button"
         onClick={onClick}
-        className="-ml-1 inline-flex cursor-pointer items-center gap-1.5 bg-transparent text-sm text-black/60 transition-colors hover:text-black/90"
+        className="-ml-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 bg-transparent px-2 text-sm text-black/60 transition-colors hover:text-black/90"
       >
         <ArrowLeft size={16} />
         {t("back")}

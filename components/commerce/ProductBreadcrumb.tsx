@@ -70,7 +70,7 @@ export async function ProductBreadcrumb({
     <>
       <nav
         aria-label={t("breadcrumb")}
-        className="mb-3 flex items-center gap-1.5 text-xs opacity-70"
+        className="mb-1 flex items-center gap-1 text-xs opacity-70"
       >
         {items.map((it, i) => (
           // The ancestors keep their words on one line and never shrink; the product's own
@@ -85,11 +85,11 @@ export async function ProductBreadcrumb({
             }
           >
             {it.href ? (
-              <Link href={it.href} className="group hover:opacity-100">
+              <Link href={it.href} className="group inline-flex min-h-11 items-center hover:opacity-100">
                 <span className="underline-motion">{it.name}</span>
               </Link>
             ) : (
-              <span className="truncate" aria-current="page">
+              <span className="truncate py-2.5" aria-current="page">
                 {it.name}
               </span>
             )}

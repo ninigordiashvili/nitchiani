@@ -64,9 +64,9 @@ describe("the split inside hair extensions", () => {
 
   it("offers the split on hair extensions and nowhere else", () => {
     expect(subcategoriesFor("hair-extensions")?.options.map((o) => o.key)).toEqual([
-      "clip-in",
-      "braids",
       "curls",
+      "braids",
+      "clip-in",
     ]);
     expect(subcategoriesFor("bonnets")).toBeNull();
   });
