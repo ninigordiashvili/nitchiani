@@ -23,7 +23,7 @@ export function SectionHeader({
       {href ? (
         <Link
           href={href}
-          className="group inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.16em] whitespace-nowrap"
+          className="group inline-flex min-h-11 items-center gap-1 text-[13px] font-medium uppercase tracking-[0.16em] whitespace-nowrap"
         >
           {t("viewAll")}
           <ArrowRight

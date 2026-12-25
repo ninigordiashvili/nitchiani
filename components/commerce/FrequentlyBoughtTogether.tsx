@@ -111,19 +111,25 @@ export function FrequentlyBoughtTogether({
                   i > 0 && "border-t border-black/5",
                 )}
               >
+                {/* The box is 24px; the button around it is 44 by 44, so a thumb finds it without aim.
+                    The negative margin keeps the row as tight as it was. */}
                 <button
                   type="button"
                   onClick={() => toggle(p.handle)}
                   aria-pressed={isSelected}
                   aria-label={p.title}
-                  className={cn(
-                    "flex h-5 w-5 flex-shrink-0 cursor-pointer items-center justify-center rounded border transition-colors",
-                    isSelected
-                      ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--surface)]"
-                      : "border-black/30 hover:border-black/60",
-                  )}
+                  className="-mx-2.5 flex h-11 w-11 flex-shrink-0 cursor-pointer items-center justify-center"
                 >
-                  {isSelected ? <Check size={12} strokeWidth={2.5} /> : null}
+                  <span
+                    className={cn(
+                      "flex h-6 w-6 items-center justify-center rounded border transition-colors",
+                      isSelected
+                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--surface)]"
+                        : "border-black/30",
+                    )}
+                  >
+                    {isSelected ? <Check size={15} strokeWidth={2.5} /> : null}
+                  </span>
                 </button>
 
                 <Link
@@ -144,7 +150,7 @@ export function FrequentlyBoughtTogether({
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/products/${p.handle}`}
-                    className="group block"
+                    className="group flex min-h-11 items-center"
                   >
                     <p className="line-clamp-1 text-sm font-medium leading-tight">
                       <span className="underline-motion">{p.title}</span>

@@ -188,8 +188,8 @@ function Badge({
     <span
       className={
         isPercent
-          ? "px-1 py-0.5 text-[11px] font-medium"
-          : "px-2 py-0.5 text-[11px] font-medium uppercase tracking-[0.14em]"
+          ? "px-1 py-0.5 text-xs font-medium"
+          : "px-2 py-0.5 text-xs font-medium uppercase tracking-[0.14em]"
       }
       style={styles}
     >

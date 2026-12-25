@@ -195,17 +195,18 @@ export function Select<T extends string>({
           open && "border-[var(--text-primary)] bg-white",
           // Dark and filled, the same as the Filters button beside it: this is a control the shopper
           // should see from across the page, not a label that happens to be clickable.
-          appearance === "sort" && "min-h-11 gap-1.5 border-[var(--color-brand-ink)] bg-[var(--color-brand-ink)] px-3 text-[14px] sm:gap-2 sm:px-4 sm:text-[15px] text-[var(--color-brand-cream)] shadow-md hover:border-black hover:bg-black",
+          appearance === "sort" && "min-h-11 gap-1.5 border-[var(--color-brand-ink)] bg-[var(--color-brand-ink)] px-3 text-[14px] max-[359px]:gap-1 max-[359px]:px-2 max-[359px]:text-[13px] max-[329px]:text-[12px] sm:gap-2 sm:px-4 sm:text-[15px] text-[var(--color-brand-cream)] shadow-md hover:border-black hover:bg-black",
           appearance === "sort" && open && "border-black bg-black",
           appearance === "cart" && "flex min-h-9 w-full min-w-0 justify-between gap-2 rounded-full px-3.5 py-1.5 text-left text-[13px] font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/15 disabled:cursor-wait disabled:opacity-70",
         )}
       >
-        {appearance === "sort" ? <ArrowUpDown size={17} aria-hidden className="shrink-0" /> : null}
-        <span className={cn(appearance === "cart" && "min-w-0 flex-1 truncate")}>{selected?.label}</span>
+        {appearance === "sort" ? <ArrowUpDown size={17} aria-hidden className="shrink-0 max-[399px]:hidden" /> : null}
+        <span className={cn((appearance === "cart" || appearance === "sort") && "min-w-0 truncate", appearance === "cart" && "flex-1")}>{selected?.label}</span>
         <ChevronDown
           size={appearance === "sort" ? 18 : 14}
           className={cn(
             "shrink-0 opacity-70 transition-transform duration-200",
+            appearance === "sort" && "max-[399px]:hidden",
             open && "rotate-180",
           )}
         />

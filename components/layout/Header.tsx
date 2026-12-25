@@ -107,7 +107,7 @@ export function Header({ locale }: { locale: Locale }) {
           <div className="pointer-events-none absolute inset-x-0 flex justify-center">
             <Link
               href="/"
-              className="pointer-events-auto"
+              className="pointer-events-auto flex min-h-11 items-center px-2"
               aria-label={`Nitchiani — ${t("home")}`}
             >
               <Logo variant="text" />

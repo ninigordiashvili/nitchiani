@@ -293,7 +293,6 @@ function QuickViewContent({ product, lightbox, setLightbox }: {
               product={product}
               showSizeGuide={false}
               compact
-              onAdded={quickView.close}
             />
           </div>
 

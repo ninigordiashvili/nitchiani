@@ -68,7 +68,7 @@ export function ProductLead({ text }: { text: string }) {
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          className="mt-1 cursor-pointer text-xs font-medium underline underline-offset-4 opacity-70 hover:opacity-100 sm:hidden"
+          className="mt-1 min-h-11 cursor-pointer text-[13px] font-medium underline underline-offset-4 opacity-70 hover:opacity-100 sm:hidden"
         >
           {expanded ? t("readLess") : t("readMore")}
         </button>

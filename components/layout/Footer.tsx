@@ -155,10 +155,10 @@ export function Footer() {
             <p className="label-eyebrow mb-4 text-[var(--color-brand-silver)]">
               {t("footer.shop")}
             </p>
-            <ul className="space-y-2 text-sm opacity-80 max-[374px]:[overflow-wrap:anywhere]">
+            <ul className="text-sm opacity-80 max-[374px]:[overflow-wrap:anywhere]">
               {CATEGORIES.map((c) => (
                 <li key={c.handle}>
-                  <Link href={`/shop/${c.handle}`} className="group">
+                  <Link href={`/shop/${c.handle}`} className="group inline-flex min-h-11 items-center">
                     <span className="underline-motion">{t(`nav.${c.labelKey}`)}</span>
                   </Link>
                 </li>
@@ -170,18 +170,18 @@ export function Footer() {
             <p className="label-eyebrow mb-4 text-[var(--color-brand-silver)]">
               {t("footer.help")}
             </p>
-            <ul className="space-y-2 text-sm opacity-80 max-[374px]:[overflow-wrap:anywhere]">
-              <li><Link href="/about" className="group"><span className="underline-motion">{t("nav.about")}</span></Link></li>
+            <ul className="text-sm opacity-80 max-[374px]:[overflow-wrap:anywhere]">
+              <li><Link href="/about" className="group inline-flex min-h-11 items-center"><span className="underline-motion">{t("nav.about")}</span></Link></li>
               {/* <li><Link href="/contact">{t("nav.contact")}</Link></li> */}
-              <li><Link href="/order-status" className="group"><span className="underline-motion">{t("nav.orderStatus")}</span></Link></li>
-              <li><Link href="/terms" className="group"><span className="underline-motion">{t("nav.terms")}</span></Link></li>
-              <li><Link href="/privacy" className="group"><span className="underline-motion">{t("nav.privacy")}</span></Link></li>
-              <li><Link href="/refund" className="group"><span className="underline-motion">{t("nav.refund")}</span></Link></li>
+              <li><Link href="/order-status" className="group inline-flex min-h-11 items-center"><span className="underline-motion">{t("nav.orderStatus")}</span></Link></li>
+              <li><Link href="/terms" className="group inline-flex min-h-11 items-center"><span className="underline-motion">{t("nav.terms")}</span></Link></li>
+              <li><Link href="/privacy" className="group inline-flex min-h-11 items-center"><span className="underline-motion">{t("nav.privacy")}</span></Link></li>
+              <li><Link href="/refund" className="group inline-flex min-h-11 items-center"><span className="underline-motion">{t("nav.refund")}</span></Link></li>
               <li>
                 <button
                   type="button"
                   onClick={resetCookieConsent}
-                  className="group cursor-pointer text-left hover:opacity-100"
+                  className="group inline-flex min-h-11 cursor-pointer items-center text-left hover:opacity-100"
                 >
                   <span className="underline-motion">{t("nav.cookiePreferences")}</span>
                 </button>

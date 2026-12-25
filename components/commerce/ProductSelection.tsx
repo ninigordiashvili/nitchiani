@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { variantKey } from "@/lib/products/variant-key";
-import { useSetUrlQuery, useUrlQuery } from "@/lib/ui/use-url-query";
+import { useUrlQuery } from "@/lib/ui/use-url-query";
 import type { Product, ProductVariant } from "@/lib/shopify/types";
 
 type Choice = {
@@ -37,20 +37,39 @@ export function ProductSelection({
   children: ReactNode;
 }) {
   const query = useUrlQuery();
-  const replace = useSetUrlQuery("replace");
   const [local, setLocal] = useState<string | null>(() => {
     const preview = product.variants.find((v) => v.id === product.previewVariantId);
     return preview ? variantKey(preview) : null;
   });
+  // The colour the shopper chose on this page. The address bar follows it (see `select`), but the
+  // choice is held here too, so the page does not depend on reading its own address back.
+  const [picked, setPicked] = useState<string | null>(null);
   const [extra, setExtra] = useState<{ id: string; url: string } | null>(null);
-  const wanted = syncUrl ? (query.get("variant") ?? initialVariant ?? null) : local;
+  const wanted = syncUrl ? (picked ?? query.get("variant") ?? initialVariant ?? null) : local;
   const match = product.variants.find((v) => variantKey(v) === wanted);
   const selected = match ?? product.variants.find((v) => v.availableForSale) ?? product.variants[0];
   const invalid = !!wanted && !match && product.variants.length > 1;
   function select(v: ProductVariant) {
     setExtra(null);
-    if (syncUrl) replace({ variant: variantKey(v) });
-    else setLocal(variantKey(v));
+    if (syncUrl) {
+      const key = variantKey(v);
+      setPicked(key);
+      // The address becomes the colour's own (`…/c/<variant>`), the same one the Share button
+      // builds. Copying the link from the browser's address bar or its own Share menu then
+      // sends this colour, and the preview a messenger builds from it shows this colour too —
+      // a `?variant=` query could do the first but never the second.
+      if (product.variants.length > 1) {
+        const base = window.location.pathname.replace(/\/c\/[^/]+\/?$/, "").replace(/\/$/, "");
+        const params = new URLSearchParams(window.location.search);
+        params.delete("variant");
+        const qs = params.toString();
+        window.history.replaceState(
+          window.history.state,
+          "",
+          `${base}/c/${encodeURIComponent(key)}${qs ? `?${qs}` : ""}`,
+        );
+      }
+    } else setLocal(variantKey(v));
   }
   function browse(url: string) {
     const choices = product.variants.filter((v) => v.image?.url === url);

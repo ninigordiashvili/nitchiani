@@ -69,7 +69,7 @@ export function ShareButton({
       onClick={onClick}
       aria-label={t("share")}
       className={cn(
-        "inline-flex cursor-pointer items-center gap-1.5 text-xs underline-offset-2 hover:underline",
+        "inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs underline-offset-2 hover:underline",
         copied ? "opacity-100" : "opacity-70 hover:opacity-100",
         className,
       )}

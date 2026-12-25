@@ -69,7 +69,7 @@ export function CollectionDescription({ text }: { text: string }) {
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
-          className="mt-2 inline-flex cursor-pointer items-center gap-1 text-[13px] font-semibold text-[var(--color-brand-maroon)] hover:underline hover:underline-offset-2"
+          className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-1 text-[14px] font-semibold text-[var(--color-brand-maroon)] hover:underline hover:underline-offset-2"
         >
           {open ? t("readLess") : t("readMore")}
           <ChevronDown size={15} className={cn("transition-transform", open && "rotate-180")} aria-hidden />

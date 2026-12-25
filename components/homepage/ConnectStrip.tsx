@@ -101,7 +101,7 @@ export async function ConnectStrip() {
               <span className="text-[var(--text-primary)] transition-colors group-hover:text-[var(--color-brand-maroon)]">
                 {c.icon}
               </span>
-              <span className="text-[11px] font-medium tracking-[0.14em] uppercase">
+              <span className="text-xs font-medium tracking-[0.14em] uppercase">
                 {c.label}
               </span>
             </a>

@@ -49,9 +49,9 @@ export const CATEGORIES: CategoryDef[] = [
     subcategories: {
       defaultKey: "braids",
       options: [
-        { key: "clip-in", labelKey: "hairExtensionsClipIn" },
-        { key: "braids", labelKey: "hairExtensionsBraids" },
         { key: "curls", labelKey: "hairExtensionsCurls" },
+        { key: "braids", labelKey: "hairExtensionsBraids" },
+        { key: "clip-in", labelKey: "hairExtensionsClipIn" },
       ],
     },
   },

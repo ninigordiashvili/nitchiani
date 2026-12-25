@@ -152,7 +152,7 @@ export function BottomNav() {
 
 function TabLabel({ children, active = false }: { children: React.ReactNode; active?: boolean }) {
   return (
-    <span className={cn("max-w-full whitespace-nowrap px-0.5 pb-0.5 text-[11px] leading-[1.4]", active ? "font-semibold" : "font-medium")}>
+    <span className={cn("max-w-full whitespace-nowrap px-0.5 pb-0.5 text-xs leading-[1.4]", active ? "font-semibold" : "font-medium")}>
       {children}
     </span>
   );

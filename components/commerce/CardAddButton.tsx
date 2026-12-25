@@ -95,9 +95,10 @@ export function CardAddButton({
       }}
       aria-label={label}
       className={cn(
-        // No fixed width: 9px of padding either side of an 18px icon makes a 36px circle,
+        // No fixed width: 13px of padding either side of an 18px icon makes a 44px circle —
+        // the size a thumb can hit without care —
         // and the label growing from zero is what turns it into a pill.
-        "flex h-9 items-center justify-center overflow-hidden rounded-full px-[9px]",
+        "flex h-11 items-center justify-center overflow-hidden rounded-full px-[13px]",
         "bg-[var(--color-brand-ink)] text-[var(--color-brand-cream)]",
         soldOut ? "cursor-not-allowed opacity-40" : allInBag ? "cursor-default" : "cursor-pointer active:scale-95",
         "transition-transform",

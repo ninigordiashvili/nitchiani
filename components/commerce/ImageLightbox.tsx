@@ -65,9 +65,19 @@ export function ImageLightbox({
   /** True from a swipe's release until the photo has settled, so a second swipe can't pile on. */
   const sliding = useRef(false);
   const lastTap = useRef<{ time: number; at: Point } | null>(null);
+  /** Whether the gesture that just ended was a drag or pinch, so its trailing click is ignored. */
+  const wasDrag = useRef(false);
 
   const count = images.length;
   const current = images[index] ?? images[0];
+  /** The photo the viewer opened on: the one the product page itself is already showing. */
+  const openedAt = useRef(current?.url);
+  /** Photos whose sharp copy has arrived. The neighbours start only once the one on screen is in. */
+  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
+  const markLoaded = useCallback(
+    (url: string) => setLoaded((prev) => (prev.has(url) ? prev : new Set(prev).add(url))),
+    [],
+  );
 
   const reset = useCallback(() => {
     setAnimate(true);
@@ -196,6 +206,27 @@ export function ImageLightbox({
     }
   };
 
+  /**
+   * Whether a point lands on the photo itself rather than the dark around it. The photo is
+   * fitted ("contain") inside the stage, so its box is worked out from its natural size.
+   * Unknown (not loaded yet) counts as on the photo: better to ignore a tap than to close the
+   * viewer on someone who is looking at it.
+   */
+  const onPhoto = (clientX: number, clientY: number) => {
+    const stage = stageRef.current;
+    const img = [...(stage?.querySelectorAll<HTMLImageElement>("img[data-photo=current]") ?? [])].find(
+      (i) => i.naturalWidth > 0,
+    );
+    if (!stage || !img) return true;
+    const r = stage.getBoundingClientRect();
+    const fit = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+    const w = img.naturalWidth * fit;
+    const h = img.naturalHeight * fit;
+    const left = r.left + (r.width - w) / 2;
+    const top = r.top + (r.height - h) / 2;
+    return clientX >= left && clientX <= left + w && clientY >= top && clientY <= top + h;
+  };
+
   const onPointerUp = (e: React.PointerEvent) => {
     const g = gesture.current;
     pointers.current.delete(e.pointerId);
@@ -209,6 +240,7 @@ export function ImageLightbox({
       return;
     }
     gesture.current = null;
+    wasDrag.current = g.moved;
 
     const dx = e.clientX - g.start.x;
     const dy = e.clientY - g.start.y;
@@ -261,8 +293,18 @@ export function ImageLightbox({
       onTouchEnd={(e) => e.stopPropagation()}
       className="fixed inset-0 z-[100] flex flex-col"
       style={{ background: "color-mix(in oklab, var(--color-brand-ink) 94%, transparent)" }}
+      // The bare dark areas — the bar above, the gaps beside the thumbnails — close it too.
+      // Only a click that lands on an element marked for it, never on a control or the photo.
+      onClick={(e) => {
+        // React events bubble through portals to whatever opened the viewer, and a click on that
+        // photo opens it. Stopped here so a click inside the viewer never reaches the page
+        // under it, whichever way it was handled. (A precaution: in a headless touch test the
+        // viewer closes either way.)
+        e.stopPropagation();
+        if ((e.target as HTMLElement).hasAttribute("data-dismiss")) onClose();
+      }}
     >
-      <div className="flex h-14 flex-shrink-0 items-center justify-between px-4 text-[var(--color-brand-cream)]">
+      <div data-dismiss className="flex h-14 flex-shrink-0 items-center justify-between px-4 text-[var(--color-brand-cream)]">
         <span className="text-sm tabular-nums opacity-80">
           {count > 1 ? `${index + 1} / ${count}` : ""}
         </span>
@@ -286,6 +328,15 @@ export function ImageLightbox({
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onWheel={onWheel}
+        // A tap on the dark around the photo closes the viewer, the way tapping outside a sheet
+        // does. It is decided on the click rather than on the finger lifting, so the tap that
+        // closes it is finished before the viewer goes — a phone sends a click after the lift,
+        // and it should land on the viewer, not on what is behind it. Only at rest: zoomed in,
+        // the photo fills the stage and a tap is part of panning.
+        onClick={(e) => {
+          if (wasDrag.current || scale > 1) return;
+          if (!onPhoto(e.clientX, e.clientY)) onClose();
+        }}
       >
         <div
           className="absolute inset-0"
@@ -296,14 +347,29 @@ export function ImageLightbox({
           }}
         >
           {/* The neighbours wait one stage-width either side, already loaded, so a swipe
-              brings the next photo in with the finger instead of swapping it afterwards. */}
-          {count > 1 && scale <= 1 ? (
-            <>
-              <Slide image={images[(index - 1 + count) % count]} title={title} at="-100%" />
-              <Slide image={images[(index + 1) % count]} title={title} at="100%" />
-            </>
-          ) : null}
-          <Slide image={current} title={title} at="0" priority />
+              brings the next photo in with the finger instead of swapping it afterwards.
+              Each photo's element is keyed by the photo, not by its place in the strip: when
+              the strip moves on, the neighbour that was loading becomes the one on screen
+              as the same element, already loaded, instead of a new one starting over. */}
+          {(() => {
+            const slides: { image: ImageRef; at: string }[] = [{ image: current, at: "0" }];
+            // They are held back until the photo on screen is in, so they never compete with it.
+            if (count > 1 && scale <= 1 && loaded.has(current.url)) {
+              slides.push({ image: images[(index + 1) % count], at: "100%" });
+              if (count > 2) slides.push({ image: images[(index - 1 + count) % count], at: "-100%" });
+            }
+            return slides.map(({ image, at }) => (
+              <Slide
+                key={image.url}
+                image={image}
+                title={title}
+                at={at}
+                current={at === "0"}
+                opened={image.url === openedAt.current}
+                onSharp={markLoaded}
+              />
+            ));
+          })()}
         </div>
 
         {count > 1 ? (
@@ -331,7 +397,7 @@ export function ImageLightbox({
       </div>
 
       {count > 1 ? (
-        <ul className="no-scrollbar flex flex-shrink-0 justify-center-safe gap-2 overflow-x-auto px-4 py-3">
+        <ul data-dismiss className="no-scrollbar flex flex-shrink-0 justify-center-safe gap-2 overflow-x-auto px-4 py-3">
           {images.map((img, i) => (
             <li key={`${img.url}-${i}`}>
               <button
@@ -357,31 +423,71 @@ export function ImageLightbox({
   );
 }
 
+/**
+ * The copy the product page itself already loaded for its main photo. Asking for exactly that
+ * URL again is a cache hit, so the viewer opens with a photo on screen at once.
+ */
+const GALLERY_SIZES = "(min-width: 1024px) 50vw, 100vw";
+/** The thumbnail strip's copy, which every photo has loaded by the time the viewer is open. */
+const THUMB_SIZES = "56px";
+
 /** One photo in the strip, parked `at` an offset from the stage's centre position. */
 const Slide = memo(function Slide({
   image,
   title,
   at,
-  priority = false,
+  current,
+  opened,
+  onSharp,
 }: {
   image: ImageRef;
   title: string;
   at: string;
-  priority?: boolean;
+  /** The photo on screen, as opposed to a neighbour waiting at the side. */
+  current: boolean;
+  /** The photo the viewer opened on. */
+  opened: boolean;
+  onSharp: (url: string) => void;
 }) {
+  // The sharp copy has loaded and may be shown over the quick one.
+  const [sharp, setSharp] = useState(false);
   return (
-    <div className="absolute inset-0" style={{ transform: `translateX(${at})` }} aria-hidden={at !== "0"}>
+    <div className="absolute inset-0" style={{ transform: `translateX(${at})` }} aria-hidden={!current}>
+      {/* Quick: something on screen at once. The photo the page is already showing opens on
+          that same copy; any other starts on its thumbnail, enlarged and soft, which is
+          already in the browser from the strip below. Dropped once the sharp copy is in. */}
+      {!sharp ? (
+        <Image
+          src={image.url}
+          alt=""
+          fill
+          sizes={opened ? GALLERY_SIZES : THUMB_SIZES}
+          loading="eager"
+          data-photo={current ? "current" : undefined}
+          className="pointer-events-none object-contain select-none"
+          draggable={false}
+        />
+      ) : null}
+      {/* Sharp: a screen-width copy at quality 80. The photo on screen asks first; neighbours
+          ask for theirs only after it has arrived. */}
       <Image
         src={image.url}
         alt={image.altText || title}
         fill
-        sizes="100vw"
-        quality={90}
+        sizes="(min-width: 1280px) 1200px, 100vw"
+        quality={80}
         loading="eager"
-        priority={priority}
-        placeholder="blur"
-        blurDataURL={BLUR_DATA_URL}
-        className="pointer-events-none object-contain select-none"
+        priority={current}
+        fetchPriority={current ? "high" : "auto"}
+        data-photo={current ? "current" : undefined}
+        onLoad={() => {
+          setSharp(true);
+          onSharp(image.url);
+        }}
+        className={cn(
+          "pointer-events-none object-contain select-none transition-opacity duration-200",
+          sharp ? "opacity-100" : "opacity-0",
+        )}
         draggable={false}
       />
     </div>

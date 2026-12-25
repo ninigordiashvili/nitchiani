@@ -30,7 +30,6 @@ export function ProductPurchase({
   product,
   showSizeGuide = true,
   compact = false,
-  onAdded,
 }: {
   product: Product;
   showSizeGuide?: boolean;
@@ -40,8 +39,6 @@ export function ProductPurchase({
    * The sheet is sized to its photo; the SKU row is left to the product page, one tap away. Without this the panel outgrew the photo and had to scroll.
    */
   compact?: boolean;
-  /** Passed straight to AddToCartButton — the quick-view sheet closes on it. */
-  onAdded?: () => void;
 }) {
   const t = useTranslations("product");
   const cart = useCart();
@@ -95,13 +92,13 @@ export function ProductPurchase({
       {lowStock !== null ? <LowStockNotice count={lowStock} /> : null}
 
       <div ref={inlineCtaRef} className="flex items-stretch gap-3">
-        <div className="flex items-center rounded-full border border-black/15">
+        <div className="flex min-h-12 items-center rounded-full border border-black/15">
           <button
             type="button"
             aria-label={tNav("decreaseQuantity")}
             disabled={quantity <= 1}
             onClick={() => setQuantity(Math.max(1, quantity - 1))}
-            className="flex h-full cursor-pointer items-center justify-center px-3 disabled:cursor-not-allowed disabled:opacity-30"
+            className="flex h-full min-w-11 cursor-pointer items-center justify-center px-3 disabled:cursor-not-allowed disabled:opacity-30"
           >
             <Minus size={14} />
           </button>
@@ -113,13 +110,13 @@ export function ProductPurchase({
             aria-label={tNav("increaseQuantity")}
             onClick={() => setQuantity(clampToStock(quantity + 1, stepMax))}
             disabled={isAtStockLimit(quantity, stepMax)}
-            className="flex h-full cursor-pointer items-center justify-center px-3 disabled:cursor-not-allowed disabled:opacity-30"
+            className="flex h-full min-w-11 cursor-pointer items-center justify-center px-3 disabled:cursor-not-allowed disabled:opacity-30"
           >
             <Plus size={14} />
           </button>
         </div>
         <div className="flex-1">
-          <AddToCartButton product={product} variant={selected} quantity={quantity} onAdded={onAdded} />
+          <AddToCartButton product={product} variant={selected} quantity={quantity} />
         </div>
       </div>
 

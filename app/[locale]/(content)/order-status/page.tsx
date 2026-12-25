@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Check, ExternalLink } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, Phone } from "lucide-react";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import {
   WhatsAppIcon,
@@ -58,9 +58,10 @@ export default async function OrderStatusPage({
   const { order: orderParam, token: tokenParam } = await searchParams;
   setRequestLocale(locale);
 
-  const [t, tWa] = await Promise.all([
+  const [t, tWa, tNav] = await Promise.all([
     getTranslations("orderStatus"),
     getTranslations("whatsapp"),
+    getTranslations("nav"),
   ]);
 
   const whatsappNumber = getWhatsAppNumber();
@@ -91,15 +92,103 @@ export default async function OrderStatusPage({
           the result beneath it. Swapping the whole page out on a hit meant the field vanished,
           so checking a second order meant going back — and the result read as a different page
           rather than an answer to what was just typed. */}
-      <header className="mb-8 max-w-2xl">
+      {/* With an order found the page is the answer: the heading is kept for screen readers and
+          search, the lookup's explanation goes (it explained how to get here), and the
+          disclosure about the courier's page drops below the result. */}
+      <header className={order ? "sr-only" : "mb-8 max-w-2xl"}>
         <p className="label-eyebrow mb-2">{t("eyebrow")}</p>
         <h1 className="font-display text-3xl leading-tight tracking-tight sm:text-4xl">
           {t("title")}
         </h1>
-        <p className="mt-4 text-sm opacity-80 sm:text-base">{t("intro")}</p>
-        {/* Who runs the tracking page, and what that means for the customer's data. Smaller
-            and quieter than the intro: it is a disclosure, not the thing they came for. */}
-        <p className="mt-3 text-xs leading-relaxed opacity-65 sm:text-sm">
+        {order ? null : (
+          <>
+            <p className="mt-4 text-sm opacity-80 sm:text-base">{t("intro")}</p>
+            <p className="mt-3 text-xs leading-relaxed opacity-65 sm:text-sm">
+              {t.rich("trackingNote", {
+            link: (chunks) => (
+              <Link href="/privacy" className="underline underline-offset-2">
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+          </>
+        )}
+      </header>
+
+      {/* A found order leads the page: one plain sentence saying where it is, one big button
+          to the courier's map when there is one, and a way to call. The timeline, the tracking
+          number and the item list are behind "Order details" — they are for whoever wants them,
+          and between them they used to bury the one answer most people come for. */}
+      {order ? (
+        <section className="mb-8">
+          <div className="rounded-lg border border-[var(--color-brand-maroon)]/30 bg-white p-5 sm:p-7">
+            {order.name ? (
+              <div className="mb-3">
+                <OrderNumber number={order.name} align="start" />
+              </div>
+            ) : null}
+            <h2 className="font-display text-2xl leading-snug tracking-tight sm:text-3xl">
+              {t(`headline${order.step}`)}
+            </h2>
+            {/* Four dots, the filled ones being how far it has got: readable without reading. */}
+            <div className="mt-4 flex items-center gap-2" role="img" aria-label={t("stepOf", { current: order.step, total: 4 })}>
+              {[1, 2, 3, 4].map((n) => (
+                <span
+                  key={n}
+                  className="h-2.5 flex-1 rounded-full"
+                  style={{
+                    background: n <= order.step ? "var(--color-brand-maroon)" : "color-mix(in oklab, var(--color-brand-ink) 12%, transparent)",
+                  }}
+                />
+              ))}
+            </div>
+            <p className="mt-2 text-sm opacity-70">{t("stepOf", { current: order.step, total: 4 })}</p>
+
+            <div className="mt-6 flex flex-col gap-3">
+              {order.tracking?.url ? (
+                <a
+                  href={order.tracking.url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="btn-primary min-h-14 w-full text-base"
+                >
+                  <ExternalLink size={18} aria-hidden />
+                  {t("trackBig")}
+                </a>
+              ) : null}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <a href={`tel:+${whatsappNumber}`} className="btn-ghost min-h-14 text-base">
+                  <Phone size={18} aria-hidden />
+                  {tNav("callUs")}
+                </a>
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="btn-ghost min-h-14 text-base"
+                >
+                  <WhatsAppIcon size={18} />
+                  {t("openWhatsApp")}
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <details className="group mt-4 rounded-lg border border-black/10">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 text-base font-medium [&::-webkit-details-marker]:hidden">
+              {t("detailsToggle")}
+              <ChevronDown size={18} aria-hidden className="transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="px-5 pt-2 pb-5">
+              <LiveTracking order={order} locale={locale} />
+            </div>
+          </details>
+        </section>
+      ) : null}
+
+      {order ? (
+        <p className="mb-8 text-xs leading-relaxed opacity-65 sm:text-sm">
           {t.rich("trackingNote", {
             link: (chunks) => (
               <Link href="/privacy" className="underline underline-offset-2">
@@ -108,22 +197,11 @@ export default async function OrderStatusPage({
             ),
           })}
         </p>
-      </header>
+      ) : (
+        <OrderLookup t={t} defaultValue={lookup} />
+      )}
 
-      <OrderLookup t={t} defaultValue={lookup} />
-
-      {order ? (
-        <section className="mb-10">
-          <p className="label-eyebrow mb-2">{t("liveTitle")}</p>
-          {order.name ? (
-            <div className="mb-4">
-              <OrderNumber number={order.name} align="start" />
-            </div>
-          ) : null}
-          <p className="mb-6 max-w-2xl text-sm opacity-80">{t("liveIntro")}</p>
-          <LiveTracking order={order} locale={locale} />
-        </section>
-      ) : typed.kind === "orderNumber" ? (
+      {order ? null : typed.kind === "orderNumber" ? (
         /* An order number: say why it can't be looked up, and what to do instead. */
         <div
           role="status"
@@ -148,6 +226,7 @@ export default async function OrderStatusPage({
         </div>
       ) : null}
 
+      {order ? null : (
       <div className="rounded-lg border border-black/10 p-5 sm:p-6">
         <p className="label-eyebrow mb-2">{t("contactEyebrow")}</p>
         <p className="font-display text-xl tracking-tight sm:text-2xl">{t("contactTitle")}</p>
@@ -172,6 +251,7 @@ export default async function OrderStatusPage({
           {t("openWhatsApp")}
         </a>
       </div>
+      )}
     </div>
   );
 }
@@ -277,7 +357,7 @@ async function LiveTracking({
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <p className="label-eyebrow">{t("orderItems")}</p>
           {placedAt ? (
-            <p className="text-[11px] tabular-nums opacity-60">{placedAt}</p>
+            <p className="text-xs tabular-nums opacity-60">{placedAt}</p>
           ) : null}
         </div>
         <ul className="space-y-2 text-sm">

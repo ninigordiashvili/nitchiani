@@ -13,14 +13,11 @@ export function AddToCartButton({
   variant,
   quantity = 1,
   className,
-  onAdded,
 }: {
   product: Product;
   variant: ProductVariant;
   quantity?: number;
   className?: string;
-  /** Fires after a successful add — the quick-view sheet uses it to close itself. */
-  onAdded?: () => void;
 }) {
   const t = useTranslations("product");
   const cart = useCart();
@@ -53,8 +50,8 @@ export function AddToCartButton({
           maxQuantity: variant.quantityAvailable,
           quantity,
         });
-        // Adding is otherwise invisible: the drawer doesn't open and, from the quick view,
-        // the sheet is about to close. The toast is the only confirmation the shopper gets —
+        // Adding is otherwise invisible: the drawer doesn't open and the quick-view sheet stays
+        // where it is (the bar and the inline button behave alike). The toast is the confirmation —
         // so it says what really happened, never "added" when the bag was already full, and
         // it carries a way into the bag (see use-added-toast).
         if (added === 0) {
@@ -62,7 +59,6 @@ export function AddToCartButton({
           return;
         }
         addedToast(added < quantity ? t("addedPartly", { count: added }) : t("addedToCart"));
-        onAdded?.();
       }}
       className={cn("btn-primary w-full", disabled && "opacity-50 cursor-not-allowed", className)}
     >

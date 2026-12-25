@@ -142,21 +142,21 @@ export function FilteredCollection({
       {subcategories ? (
         <nav
           aria-label={t("filters")}
-          className="mb-7 flex flex-wrap items-center justify-center gap-2"
+          className="no-scrollbar -mx-4 mb-5 flex snap-x scroll-px-4 items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:mb-7 sm:justify-center sm:px-0"
         >
-          {[
-            { key: null as string | null, label: t("allTypes") },
-            ...subcategories.options.map((o) => ({ key: o.key, label: tCategories(o.labelKey) })),
-          ].map((option) => {
+          {/* No "all" chip: with none chosen the whole category shows, and the chosen one is
+              pressed again to go back to that. A single scrolling line on a phone, so the
+              strip is one row tall however many types a category has. */}
+          {subcategories.options.map((o) => ({ key: o.key as string | null, label: tCategories(o.labelKey) })).map((option) => {
             const active = type === option.key;
             return (
               <button
-                key={option.key ?? "all"}
+                key={option.key}
                 type="button"
-                onClick={() => updateParam({ type: option.key })}
+                onClick={() => updateParam({ type: active ? null : option.key })}
                 aria-pressed={active}
                 className={cn(
-                  "cursor-pointer rounded-full border px-5 py-2.5 text-sm font-semibold transition-colors",
+                  "min-h-11 flex-shrink-0 cursor-pointer snap-start whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition-colors sm:px-5 sm:py-2.5",
                   active
                     ? "border-[var(--color-brand-maroon)] bg-[var(--color-brand-maroon)] text-[var(--color-brand-cream)]"
                     : "border-black/20 bg-white/80 text-[var(--color-brand-ink)] hover:border-[var(--color-brand-maroon)] hover:text-[var(--color-brand-maroon)]",

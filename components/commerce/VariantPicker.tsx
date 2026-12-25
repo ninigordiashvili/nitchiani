@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import type { Product, ProductVariant } from "@/lib/shopify/types";
 import { cn } from "@/lib/utils";
 import { isSatinType, satinSwatch, shadeCode, swatchFor } from "@/lib/swatches";
@@ -43,11 +42,6 @@ export function VariantPicker({
   // so tapping either chip again clears both, and tapping again marks both. The variant, and
   // so the bag line, are unchanged; it is only the marking that clears.
   const [paired, setPaired] = useState(true);
-  const [tip, setTip] = useState<{ text: string; x: number; bottom: number } | null>(null);
-  const showTip = (el: HTMLElement, text: string) => {
-    const r = el.getBoundingClientRect();
-    setTip({ text, x: r.left + r.width / 2, bottom: window.innerHeight - r.top + 8 });
-  };
   if (
     product.options.length === 0 ||
     (product.options.length === 1 && product.options[0].values.length <= 1)
@@ -57,18 +51,6 @@ export function VariantPicker({
 
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-5">
-      {tip && typeof document !== "undefined"
-        ? createPortal(
-            <span
-              role="tooltip"
-              className="pointer-events-none fixed z-[1000] w-max max-w-[14rem] -translate-x-1/2 rounded bg-[var(--text-primary)] px-2 py-1 text-center text-xs leading-snug text-[var(--surface)]"
-              style={{ left: `clamp(7.5rem, ${tip.x}px, calc(100vw - 7.5rem))`, bottom: tip.bottom }}
-            >
-              {tip.text}
-            </span>,
-            document.body,
-          )
-        : null}
       {product.options.map((option) => {
         const onlyOne = option.values.length === 1 && !COLOR_OPTION_RE.test(option.name);
         const unmarked = onlyOne && !paired;
@@ -115,9 +97,6 @@ export function VariantPicker({
                       type="button"
                       disabled={!isAvailable && !comingSoon}
                       onClick={() => variantForValue && onSelect(variantForValue)}
-                      onMouseEnter={(e) => showTip(e.currentTarget, `${value}${code ? ` · ${code}` : ""}`)}
-                      onMouseLeave={() => setTip(null)}
-                      onBlur={() => setTip(null)}
                       aria-pressed={isSelected}
                       aria-label={code ? `${value} · ${code}` : value}
                       className={cn(
@@ -149,10 +128,6 @@ export function VariantPicker({
                           <span aria-hidden="true" className="absolute inset-0 block rounded-full bg-[linear-gradient(135deg,transparent_47%,rgba(0,0,0,0.55)_47%,rgba(0,0,0,0.55)_53%,transparent_53%)]" />
                         ) : null}
                       </span>
-                      {/* The name and shade code are shown on hover in a portal on <body>, positioned
-                          from the swatch's rect: inside the modal the right-hand panel scrolls and
-                          clips anything absolutely positioned, so the label was cut off and made
-                          it scroll. */}
                       {/* Always visible, so the code is readable on a phone where there is no
                           hover. Wraps rather than truncates: codes like "T10/14" are the point.
                           Satin shades say their name instead: the SKU suffix there is an English
@@ -165,12 +140,15 @@ export function VariantPicker({
                           !isAvailable && !comingSoon && "line-through opacity-60",
                         )}
                       >
-                        {/* The colour's name first, so nobody has to know that "1B" is black; the
-                            code stays underneath for those who order by it. */}
-                        <span className="line-clamp-2 max-w-full pb-0.5 text-xs [overflow-wrap:break-word]">{value.split(" / ")[0].split(" (")[0]}</span>
-                        {!satin && code && !value.includes(code) ? (
-                          <span className="break-all text-[11px] opacity-65">{code}</span>
-                        ) : null}
+                        {/* Hair shades go by their code alone ("1B", "T4/56A"): that is what the
+                            catalogue and the shop order by, and a Georgian or English description
+                            beside it only said the same thing twice. A shade with no code, and the
+                            satin ones, keep their name — there is nothing else to call them. */}
+                        {!satin && code ? (
+                          <span className="break-all text-[13px] font-medium">{code}</span>
+                        ) : (
+                          <span className="line-clamp-2 max-w-full pb-0.5 text-xs [overflow-wrap:break-word]">{value.split(" / ")[0].split(" (")[0]}</span>
+                        )}
                       </span>
                     </button>
                   );
@@ -204,7 +182,7 @@ export function VariantPicker({
                   >
                     {value}
                     {comingSoon ? (
-                      <span className="mt-0.5 text-[11px] font-medium uppercase tracking-wide opacity-80">
+                      <span className="mt-0.5 text-xs font-medium uppercase tracking-wide opacity-80">
                         {t("comingSoon")}
                       </span>
                     ) : null}

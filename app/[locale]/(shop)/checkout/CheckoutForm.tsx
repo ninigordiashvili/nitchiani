@@ -1,5 +1,6 @@
 "use client";
 
+import { pickupAddress } from "@/lib/business";
 import { rememberOrderSnapshot } from "@/lib/analytics/purchase";
 import { CURRENCY, trackEvent } from "@/lib/analytics/ga";
 import { useCookieConsent } from "@/lib/ui/cookie-consent";
@@ -25,6 +26,7 @@ import {
   Loader2,
   MapPin,
   Minus,
+  Navigation,
   Phone,
   Plus,
   RefreshCw,
@@ -393,6 +395,12 @@ export function CheckoutForm({
     /\b5\b/.test(pickup.address ?? "")
       ? "თბილისი, საირმის ქ. 5"
       : [pickup?.address, pickup?.city].filter(Boolean).join(", ");
+  // What Google Maps is asked to find. The shop's own wording when the pickup is the known
+  // Sairme Street address — its name is the one Maps recognises — otherwise whatever EchoDesk holds.
+  const pickupMapsQuery =
+    pickup && /sairme/i.test(pickup.address ?? "")
+      ? pickupAddress(locale)
+      : [pickup?.address, pickup?.city, locale === "ka" ? "საქართველო" : "Georgia"].filter(Boolean).join(", ");
   const chosenCourier = couriers.find((c) => c.key === courierKey) ?? null;
   /** True while the thing standing between the shopper and the order is the delivery price. */
   const deliveryBlocked =
@@ -1004,10 +1012,24 @@ export function CheckoutForm({
                       <p className="mb-2.5 text-xs font-medium tracking-[0.12em] uppercase text-[var(--color-brand-maroon)]">
                         {t("checkout.pickupDetails")}
                       </p>
-                      <p className="flex items-start gap-2.5 text-[15px] leading-snug font-medium">
-                        <MapPin size={18} className="mt-px flex-shrink-0 text-[var(--color-brand-maroon)]" />
-                        <span>{pickupLabel}</span>
-                      </p>
+                      {/* The address is a way into the map, and says so: a bare line of text beside
+                          an icon reads as information, and nobody taps information. One tap opens
+                          Google Maps on the spot (the Maps app on a phone), ready for directions. */}
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pickupMapsQuery)}`}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="flex flex-col gap-3 rounded-md border border-[var(--color-brand-maroon)]/30 bg-[var(--color-brand-maroon)]/5 px-3 py-3 text-[15px] sm:flex-row sm:items-center sm:gap-2.5 sm:py-2.5 leading-snug font-medium transition-colors hover:bg-[var(--color-brand-maroon)]/10 focus-visible:ring-2 focus-visible:ring-[var(--color-brand-maroon)] focus-visible:outline-none"
+                      >
+                        <span className="flex min-w-0 flex-1 items-start gap-2.5">
+                          <MapPin size={18} className="mt-px flex-shrink-0 text-[var(--color-brand-maroon)]" aria-hidden />
+                          <span className="min-w-0">{pickupLabel}</span>
+                        </span>
+                        <span className="inline-flex min-h-11 flex-shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--color-brand-maroon)] px-4 py-2 text-sm font-semibold text-[var(--color-brand-cream)]">
+                          <Navigation size={16} aria-hidden />
+                          {t("checkout.openInMaps")}
+                        </span>
+                      </a>
                       {/* Who to ask for, on the same line as the number to ask on. */}
                       {pickup.contact_name || pickup.phone ? (
                         <p className="mt-2.5 flex items-center gap-2.5 text-[15px] leading-snug">
@@ -1614,7 +1636,7 @@ function PaymentOption({
           {title}
           {comingSoonLabel ? (
             <span
-              className="rounded-full px-2 py-0.5 text-[11px] font-medium tracking-[0.08em] uppercase"
+              className="rounded-full px-2 py-0.5 text-xs font-medium tracking-[0.08em] uppercase"
               style={{
                 background: "color-mix(in oklab, var(--color-brand-maroon) 12%, transparent)",
                 color: "var(--color-brand-maroon)",

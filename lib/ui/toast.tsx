@@ -105,7 +105,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toast ? (
           <div
             key={toast.id}
-            className="toast-in pointer-events-auto flex items-center gap-2.5 rounded-full py-2.5 pr-3 pl-4 text-[15px] font-medium shadow-lg"
+            className={`toast-in pointer-events-auto flex items-center gap-2.5 rounded-full py-2.5 pl-4 text-[15px] font-medium shadow-lg ${toast.action ? "pr-2" : "pr-3"}`}
             style={{
               background:
                 toast.tone === "maroon"
@@ -144,7 +144,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 // A real button, filled and tall enough to hit with a thumb. A thin underlined
                 // word beside the message read as part of the sentence, and it is the one thing
                 // here a shopper needs to find.
-                className="-my-1 -mr-2.5 min-h-10 cursor-pointer whitespace-nowrap rounded-full px-4 text-sm font-semibold"
+                className="-my-1 min-h-10 cursor-pointer whitespace-nowrap rounded-full px-4 text-sm font-semibold"
                 style={{
                   background: "var(--color-brand-cream)",
                   color: "var(--color-brand-ink)",
