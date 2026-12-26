@@ -2,6 +2,8 @@
 
 import { isEchoDeskConfigured } from "@/lib/echodesk/client";
 import { classifyPromoMessage, type PromoReason, validatePromo } from "@/lib/echodesk/promo";
+import { ARIEL_GROUP_CODE, ARIEL_GROUP_DISCOUNT, arielPromoEligibility, isArielGroupCode, isPrivateArielCode, privateArielCode } from "@/lib/echodesk/scoped-promo";
+import type { ScopedPromoLine } from "@/lib/cart/scoped-promo";
 import { discountFor, findCoupon } from "@/lib/cart/coupons";
 
 /**
@@ -24,21 +26,32 @@ export type PromoCheck =
   | { status: "invalid"; reason: PromoReason; minSubtotal?: number }
   | { status: "unavailable" };
 
-export async function checkPromoAction(code: string, subtotal: number): Promise<PromoCheck> {
+export async function checkPromoAction(code: string, subtotal: number, lines: ScopedPromoLine[] = []): Promise<PromoCheck> {
   const trimmed = code.trim();
   if (!trimmed) return { status: "invalid", reason: "notFound" };
 
+  if (isPrivateArielCode(trimmed)) return { status: "invalid", reason: "notFound" };
+  const scoped = isArielGroupCode(trimmed);
+  let backendCode = trimmed;
+  if (scoped) {
+    const eligibility = await arielPromoEligibility(lines);
+    if (eligibility === "ineligible") return { status: "invalid", reason: "arielOnly" };
+    const privateCode = privateArielCode();
+    if (eligibility !== "valid" || !privateCode) return { status: "unavailable" };
+    backendCode = privateCode;
+  }
   if (isEchoDeskConfigured) {
-    const result = await validatePromo(trimmed, subtotal);
+    const result = await validatePromo(backendCode, subtotal);
     // `null` means we couldn't reach the backend — distinct from "the code is bad", because
     // telling someone their valid code is invalid loses the sale.
     if (!result) return { status: "unavailable" };
     if (!result.valid) {
       return { status: "invalid", reason: classifyPromoMessage(result.message) };
     }
+    if (scoped && result.discountAmount !== ARIEL_GROUP_DISCOUNT) return { status: "unavailable" };
     return {
       status: "valid",
-      code: trimmed.toUpperCase(),
+      code: scoped ? ARIEL_GROUP_CODE : trimmed.toUpperCase(),
       discount: result.discountAmount ?? 0,
     };
   }

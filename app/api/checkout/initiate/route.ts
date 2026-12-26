@@ -156,7 +156,7 @@ function buildOrderInput(
         ? { amount: totals.discount.toFixed(2), currencyCode: payload.subtotal.currencyCode }
         : undefined,
     total: { amount: totals.total.toFixed(2), currencyCode: payload.subtotal.currencyCode },
-    couponCode: totals.coupon?.code,
+    couponCode: totals.echoDeskCouponCode ?? totals.coupon?.code,
     shipping:
       totals.shipping > 0
         ? { amount: totals.shipping.toFixed(2), currencyCode: payload.subtotal.currencyCode }

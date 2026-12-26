@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ImageRef, Money } from "../shopify/types";
 import { type Coupon, type CouponError, discountFor, findCoupon } from "./coupons";
 import { clampToStock } from "./stock";
+import { hasArielGroupVariant, isArielGroupCode } from "@/lib/cart/scoped-promo";
 import { replaceCartLine, type CartLineOption } from "./replace-line";
 import { bundleForCoupon, bundleShortfall } from "../bundles";
 import { checkPromoAction } from "@/app/actions/promo";
@@ -419,8 +420,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   // Except when the offer's own condition has stopped being met. A frozen server amount kept
   // taking ₾15 off a two-pack bag, so the cart promised a discount the offer doesn't give —
   // and the code stays attached, so putting the third pack back restores it.
+  const scopedIneligible = isArielGroupCode(couponCode) && !hasArielGroupVariant(lines);
   const discountAmount =
-    couponShortfall && couponShortfall > 0
+    scopedIneligible || (couponShortfall && couponShortfall > 0)
       ? 0
       : serverDiscount !== null
         ? Math.min(serverDiscount, subtotalNum)
@@ -444,7 +446,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (!hydrated || !couponCode) return;
     let cancelled = false;
     const id = window.setTimeout(async () => {
-      const result = await checkPromoAction(couponCode, subtotalNum).catch(() => null);
+      const result = await checkPromoAction(couponCode, subtotalNum, lines.map(({variantId, quantity}) => ({variantId, quantity}))).catch(() => null);
       if (cancelled || !result || result.status === "unavailable") return;
       if (result.status === "valid") {
         setServerDiscount(result.discount);
@@ -465,7 +467,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       window.clearTimeout(id);
     };
-  }, [hydrated, couponCode, subtotalNum]);
+  }, [hydrated, couponCode, subtotalNum, lines]);
 
   // Memoised on primitives. Built inline these were fresh objects every render, which put a
   // never-equal value in the context `useMemo` below — so every cart consumer in the tree
@@ -497,7 +499,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setCouponMinSubtotal(null);
         return false;
       }
-      const result = await checkPromoAction(code, pendingSubtotal).catch(() => null);
+      const result = await checkPromoAction(code, pendingSubtotal, linesRef.current.map(({variantId, quantity}) => ({variantId, quantity}))).catch(() => null);
       if (!result || result.status === "unavailable") {
         // Couldn't reach the backend — distinct from a bad code, so say so rather than
         // telling someone their valid code is invalid.
