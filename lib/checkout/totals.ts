@@ -2,6 +2,7 @@ import { bundleForCoupon, bundleShortfall } from "@/lib/bundles";
 import { parseEchoDeskGid } from "@/lib/echodesk/adapt";
 import { lookupProduct } from "@/lib/echodesk/client";
 import { discountFor, findCoupon, type Coupon } from "@/lib/cart/coupons";
+import { ARIEL_GROUP_CODE, ARIEL_GROUP_DISCOUNT, arielPromoEligibility, isArielGroupCode, isPrivateArielCode, privateArielCode } from "@/lib/echodesk/scoped-promo";
 import { classifyPromoMessage, validatePromo } from "@/lib/echodesk/promo";
 import { quoteItems, resolveShipping, type ShippingResolution } from "@/lib/echodesk/shipping";
 import type { Locale } from "@/lib/i18n/config";
@@ -24,6 +25,8 @@ export type ServerComputedTotals = {
   shipping: number;
   total: number;
   coupon: Coupon | null;
+  /** Server-only alias for the merchant coupon, never returned to the client. */
+  echoDeskCouponCode?: string;
   /** `shipping_method_id` to send with the order, when a flat method priced it. */
   shippingMethodId: number | null;
   /**
@@ -166,7 +169,17 @@ export async function computeTotalsWithEchoDesk(
   const code = couponCode?.trim();
   if (!code) return base;
 
-  const result = await validatePromo(code, base.totals.subtotal);
+  if (isPrivateArielCode(code)) return { ok: false, error: "promoInvalid" };
+  const scoped = isArielGroupCode(code);
+  let backendCode = code;
+  if (scoped) {
+    const eligibility = await arielPromoEligibility(lines);
+    if (eligibility === "ineligible") return { ok: false, error: "promoArielOnly" };
+    const privateCode = privateArielCode();
+    if (eligibility !== "valid" || !privateCode) return { ok: false, error: "promoUnavailable" };
+    backendCode = privateCode;
+  }
+  const result = await validatePromo(backendCode, base.totals.subtotal);
   if (!result) {
     return { ok: false, error: "promoUnavailable" };
   }
@@ -176,6 +189,7 @@ export async function computeTotalsWithEchoDesk(
     return { ok: false, error: reason === "minimum" ? "promoMinimum" : "promoInvalid" };
   }
 
+  if (scoped && result.discountAmount !== ARIEL_GROUP_DISCOUNT) return { ok: false, error: "promoUnavailable" };
   const discount = bundleConditionMet(lines, code)
     ? Math.min(result.discountAmount ?? 0, base.totals.subtotal)
     : 0;
@@ -188,7 +202,8 @@ export async function computeTotalsWithEchoDesk(
       shipping: 0,
       total,
       // The registry entry is only used for display/analytics; the money came from EchoDesk.
-      coupon: findCoupon(code) ?? { code: code.toUpperCase(), type: "amount", value: discount },
+      coupon: findCoupon(code) ?? { code: scoped ? ARIEL_GROUP_CODE : code.toUpperCase(), type: "amount", value: discount },
+      ...(scoped ? { echoDeskCouponCode: backendCode } : {}),
       shippingMethodId: null,
     },
   };

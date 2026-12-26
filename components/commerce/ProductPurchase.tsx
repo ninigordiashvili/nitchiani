@@ -16,6 +16,7 @@ import { PriceDisplay } from "./PriceDisplay";
 import { StickyAddToCart } from "./StickyAddToCart";
 import { SizeGuideButton } from "./SizeGuideButton";
 import { hasSizeGuideOption, VariantPicker } from "./VariantPicker";
+import { purchaseFacts } from "@/lib/products/purchase-facts";
 
 /**
  * Owns the selected variant + quantity on a PDP. Composes price + picker + qty stepper +
@@ -57,14 +58,24 @@ export function ProductPurchase({
 
   const quantity = clampToStock(requested, stepMax);
   const inlineCtaRef = useRef<HTMLDivElement>(null);
+  const facts = compact ? [] : purchaseFacts(product, selected).filter((fact) => fact.key !== "texture");
 
   return (
     <div className={compact ? "space-y-3.5" : "space-y-5"}>
-      <PriceDisplay
-        price={selected.price}
-        compareAt={selected.compareAtPrice}
-        size="lg"
-      />
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
+        <PriceDisplay price={selected.price} compareAt={selected.compareAtPrice} size="lg" />
+        {facts.length > 0 ? (
+          <dl aria-label={t("specifications")} className="flex min-w-0 flex-wrap items-baseline gap-y-1 text-sm font-semibold text-[var(--text-primary)]">
+            {facts.map((fact, index) => (
+              <div key={fact.key} className="flex min-w-0 items-baseline">
+                {index > 0 ? <span aria-hidden="true" className="mx-2 opacity-60">·</span> : null}
+                <dt className="sr-only">{fact.label}</dt>
+                <dd className="m-0 break-words">{fact.key === "pack-count" ? `${fact.label}: ${fact.value}` : fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </div>
 
       <VariantPicker
         product={product}

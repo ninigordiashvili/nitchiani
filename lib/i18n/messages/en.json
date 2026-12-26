@@ -205,6 +205,7 @@
     "promoCodeUnavailable": "Couldn't check that code right now — please try again",
     "promoCodeApplied": "Applied — you save {amount}",
     "promoReason": {
+      "arielOnly": "This code saves ₾8 per order on Ariel curly hair in shades 1B, 6 and 8 only.",
       "notFound": "This code isn't valid",
       "minimum": "Your order is below the minimum for this code",
       "expired": "This code has expired",
@@ -266,6 +267,7 @@
       "cardUnavailable": "Card payments aren't available right now. Please choose another method.",
       "bankTransferUnavailable": "Bank transfer isn't available. Please pay by card.",
       "paymentSessionFailed": "We couldn't start the card payment. Please try again or choose another method.",
+      "promoArielOnly": "This code is only for Ariel curly hair in shades 1B, 6 and 8. Remove it or add an eligible item.",
       "promoInvalid": "That promo code isn't valid. Remove it and try again.",
       "promoMinimum": "Your order is below the minimum for that promo code.",
       "promoUnavailable": "We couldn't check that promo code. Please try again.",

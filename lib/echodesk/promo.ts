@@ -70,7 +70,7 @@ export async function validatePromo(
  * `unknown` is honest: we show a generic localised line rather than guess, and the raw text
  * is logged so a new case can be added.
  */
-export type PromoReason = "notFound" | "minimum" | "expired" | "usageLimit" | "inactive" | "unknown";
+export type PromoReason = "arielOnly" | "notFound" | "minimum" | "expired" | "usageLimit" | "inactive" | "unknown";
 
 const PATTERNS: Array<[PromoReason, RegExp]> = [
   ["minimum", /minimum|min\.?\s*order|at least|subtotal/i],
