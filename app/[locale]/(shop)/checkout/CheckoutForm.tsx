@@ -12,7 +12,6 @@ import { z } from "zod";
 import { useShopOpen } from "@/lib/ui/use-shop-open";
 import { loadSavedContact, saveContact, type SavedContact } from "@/lib/checkout/saved-contact";
 import { rememberPendingPayment } from "@/lib/cart/pending-payment";
-import { markCouponUsed } from "@/lib/cart/used-coupons";
 import { RemovedUnavailableNotice } from "@/components/cart/RemovedUnavailableNotice";
 import { BankLogo, type Bank } from "@/components/commerce/BankLogo";
 import { CardBrandLogos } from "@/components/commerce/CardBrandLogos";
@@ -592,8 +591,6 @@ export function CheckoutForm({
       }
 
       if (!data.orderId) throw new Error(t("checkout.errors.orderFailed"));
-      // Placed without a payment step (cash on delivery): the code is spent now.
-      markCouponUsed(cart.coupon?.code);
       cart.clear();
       // `trackingToken` is the order's public token when the backend issues one. Carrying it
       // through is what lets the success page hand the customer a working tracking link —
