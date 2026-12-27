@@ -10,7 +10,6 @@ import { bundleForCoupon, bundleShortfall } from "../bundles";
 import { checkPromoAction } from "@/app/actions/promo";
 import { checkCartLinesAction, paymentStateAction } from "@/app/actions/cart";
 import { forgetPendingPayment, loadPendingPayment } from "./pending-payment";
-import { isCouponUsed, markCouponUsed } from "./used-coupons";
 import { markSoldOut } from "./sold-out";
 import { CURRENCY, trackEvent } from "../analytics/ga";
 import type { PromoReason } from "@/lib/echodesk/promo";
@@ -173,8 +172,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (raw) setLines(JSON.parse(raw) as LocalCartLine[]);
 
       const savedCoupon = localStorage.getItem(COUPON_STORAGE_KEY);
-      // A code spent on a paid order doesn't come back with the bag.
-      if (savedCoupon && !isCouponUsed(savedCoupon)) setCouponCode(savedCoupon);
+      if (savedCoupon) setCouponCode(savedCoupon);
     } catch {
       // ignore corrupted storage
     } finally {
@@ -385,8 +383,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       .then((state) => {
         if (cancelled) return;
         if (state === "paid") {
-          // Paid: the code on that order is spent, and the bag is done with.
-          markCouponUsed(pending.coupon);
+          // Paid: the bag is done with.
           clear();
         }
         else if (state === "failed") forgetPendingPayment();
@@ -491,14 +488,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         (sum, l) => sum + Number.parseFloat(l.unitPrice.amount) * l.quantity,
         0,
       );
-      // Already spent from this browser: refused here rather than at checkout, where the
-      // shopper would have filled in the whole form first.
-      if (isCouponUsed(code)) {
-        setCouponError("invalid");
-        setCouponReason("usageLimit");
-        setCouponMinSubtotal(null);
-        return false;
-      }
       const result = await checkPromoAction(code, pendingSubtotal, linesRef.current.map(({variantId, quantity}) => ({variantId, quantity}))).catch(() => null);
       if (!result || result.status === "unavailable") {
         // Couldn't reach the backend — distinct from a bad code, so say so rather than

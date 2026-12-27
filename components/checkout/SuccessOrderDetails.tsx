@@ -8,7 +8,6 @@ import { SuccessNewsletter } from "@/components/checkout/SuccessNewsletter";
 import { OrderNumber } from "@/components/commerce/OrderNumber";
 import { useCart } from "@/lib/cart/store";
 import { loadPendingPayment } from "@/lib/cart/pending-payment";
-import { markCouponUsed } from "@/lib/cart/used-coupons";
 import { Link } from "@/lib/i18n/routing";
 import { loadOrderSnapshot, reportPurchase } from "@/lib/analytics/purchase";
 import { useCookieConsent } from "@/lib/ui/cookie-consent";
@@ -77,7 +76,6 @@ export function SuccessOrderDetails({ order, token }: { order?: string; token?: 
     // So ask EchoDesk, the way the cart's own settle path does.
     void paymentStateAction(pendingToken).then((state) => {
       if (cancelled || state !== "paid") return;
-      markCouponUsed(pendingCoupon);
       clear();
     });
 
