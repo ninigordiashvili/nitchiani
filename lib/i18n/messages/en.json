@@ -279,7 +279,8 @@
       "itemUnavailable": "An item in your bag is no longer available. Please remove it and try again.",
       "itemUnavailableNamed": "“{product}” is no longer available. Please remove it from your bag and try again.",
       "deliveryNeedsLocation": "Pick your address on the map so we can price delivery.",
-      "deliveryUnavailable": "We couldn't price delivery right now. Please try again."
+      "deliveryUnavailable": "We couldn't price delivery right now. Please try again.",
+      "storeClosed": "Orders are paused for now. They reopen on 2 January."
     },
     "cardGeneric": "Bank card",
     "cardGenericDesc": "Visa / Mastercard · secure checkout",
@@ -532,5 +533,11 @@
     "faq4a": "Yes. For products bought online you can withdraw within 14 calendar days of receiving them, without giving a reason. Synthetic hair can be returned even after the packaging is opened, as long as it has not been used. For hygiene reasons, sealed hair-care products whose seal was broken after delivery cannot be returned.",
     "faq5q": "How do I contact you about an order?",
     "faq5a": "Write to us on WhatsApp ({phone}) or by email ({email}) and give the order number. We reply during working hours."
+  },
+  "closure": {
+    "stripAnnounced": "We are not taking orders from 30 December to 1 January · orders reopen on 2 January",
+    "stripClosed": "We are not taking orders right now · orders reopen on 2 January",
+    "checkoutTitle": "Orders are paused",
+    "checkoutBody": "We are not taking orders from 30 December to 1 January. Orders reopen on 2 January. Your bag will be kept."
   }
 }

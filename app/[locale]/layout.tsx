@@ -14,6 +14,7 @@ import { CookieConsentBanner } from "@/components/layout/CookieConsentBanner";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { PromoStrip } from "@/components/layout/PromoStrip";
+import { ClosureStrip } from "@/components/layout/ClosureStrip";
 import { getFreeShippingThreshold } from "@/lib/echodesk/shipping";
 import { CartDrawer } from "@/components/layout/CartDrawer";
 import { BottomNav } from "@/components/layout/BottomNav";
@@ -121,6 +122,9 @@ export default async function LocaleLayout({
                     tabIndex={-1}
                     className="flex-1 pb-20 outline-none sm:pb-0"
                   >
+                    {/* Under the header, not above it: the language prompt floats over the very top of
+                        the page and would hide the notice. */}
+                    <ClosureStrip />
                     <BackButton />
                     {children}
                   </main>

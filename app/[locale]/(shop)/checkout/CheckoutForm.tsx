@@ -10,6 +10,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useShopOpen } from "@/lib/ui/use-shop-open";
+import { useStoreClosure } from "@/lib/ui/use-store-closure";
 import { loadSavedContact, saveContact, type SavedContact } from "@/lib/checkout/saved-contact";
 import { rememberPendingPayment } from "@/lib/cart/pending-payment";
 import { RemovedUnavailableNotice } from "@/components/cart/RemovedUnavailableNotice";
@@ -154,6 +155,8 @@ export function CheckoutForm({
   // Outside working hours (lib/shop-hours.ts) the quote leaves out the instant couriers, so it is
   // asked again when the clock crosses 10:00 or midnight.
   const shopOpen = useShopOpen();
+  // The planned pause: no order can be placed while it lasts (the server refuses one too).
+  const paused = useStoreClosure() === "closed";
 
   /** Maps an API error key to localised copy, falling back to the generic failure line. */
   const translateCheckoutError = (key: unknown): string => {
@@ -608,6 +611,12 @@ export function CheckoutForm({
 
   return (
     <div className="container-shop pb-8 sm:pb-12">
+      {paused ? (
+        <div role="status" className="mb-6 rounded-lg border border-[var(--color-brand-maroon)]/40 bg-white p-4 sm:p-5">
+          <p className="font-display text-xl leading-snug">{t("closure.checkoutTitle")}</p>
+          <p className="mt-1.5 text-sm leading-relaxed opacity-80">{t("closure.checkoutBody")}</p>
+        </div>
+      ) : null}
       <RemovedUnavailableNotice className="mb-4" />
       <h1 className="font-display mb-6 text-3xl tracking-tight sm:mb-8 sm:text-4xl">
         {t("checkout.title")}
@@ -1399,7 +1408,7 @@ export function CheckoutForm({
           {/* Mobile step 2 + desktop: real submit. */}
           <button
             type="submit"
-            disabled={submitting || (!isPickup && waitingForQuote)}
+            disabled={paused || submitting || (!isPickup && waitingForQuote)}
             onClick={(e) => {
               // Bank transfer is arranged in chat, so nothing is submitted. Caught here
               // rather than inside `onSubmit` so the shopper isn't first made to satisfy a
@@ -1411,7 +1420,7 @@ export function CheckoutForm({
             }}
             className={cn(
               "btn-primary mt-5 w-full",
-              submitting && "opacity-60",
+              (submitting || paused) && "opacity-60",
               step === 1 && "hidden sm:inline-flex",
             )}
           >
