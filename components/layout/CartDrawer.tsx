@@ -13,6 +13,7 @@ import { BLUR_DATA_URL, safeImageSrc } from "@/lib/images";
 import { CartUpsellRow } from "@/components/cart/CartUpsellRow";
 import { ClearCartButton } from "@/components/cart/ClearCartButton";
 import { EditLine } from "@/components/cart/EditLine";
+import { CheckoutLink } from "@/components/cart/CheckoutLink";
 import { CouponField } from "@/components/cart/CouponField";
 import { EmptyCartRecommendations } from "@/components/cart/EmptyCartRecommendations";
 import { FreeShippingProgress } from "@/components/cart/FreeShippingProgress";
@@ -218,13 +219,9 @@ export function CartDrawer({
                 <span className="font-medium">{t("cart.total")}</span>
                 <span className="font-medium tabular-nums">{formatPrice(cart.total, locale)}</span>
               </div>
-              <Link
-                href="/checkout"
-                onClick={() => cart.setOpen(false)}
-                className="btn-primary w-full"
-              >
+              <CheckoutLink onClick={() => cart.setOpen(false)} className="btn-primary w-full">
                 {t("cart.checkout")}
-              </Link>
+              </CheckoutLink>
               <div className="mt-3 flex justify-center">
                 <HowItWorksButton />
               </div>

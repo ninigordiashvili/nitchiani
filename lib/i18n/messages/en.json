@@ -537,6 +537,7 @@
   "closure": {
     "stripAnnounced": "We are not taking orders from 30 December to 1 January · orders reopen on 2 January",
     "stripClosed": "We are not taking orders right now · orders reopen on 2 January",
+    "cartReopens": "reopens 2 January",
     "checkoutTitle": "Orders are paused",
     "checkoutBody": "We are not taking orders from 30 December to 1 January. Orders reopen on 2 January. Your bag will be kept."
   }
