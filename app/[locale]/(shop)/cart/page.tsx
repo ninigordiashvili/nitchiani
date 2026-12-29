@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckoutLink } from "@/components/cart/CheckoutLink";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
@@ -149,9 +150,9 @@ export default function CartPage() {
               {formatPrice(cart.total, locale)}
             </span>
           </div>
-          <Link href="/checkout" className="btn-primary mt-6 w-full">
-            {t("cart.checkout")}
-          </Link>
+          <div className="mt-6">
+            <CheckoutLink className="btn-primary w-full">{t("cart.checkout")}</CheckoutLink>
+          </div>
           <div className="mt-3 flex justify-center">
             <HowItWorksButton />
           </div>

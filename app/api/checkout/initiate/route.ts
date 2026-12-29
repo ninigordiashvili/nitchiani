@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isStoreClosed } from "@/lib/store-closure";
 import { z } from "zod";
 import {
   computeTotals,
@@ -182,6 +183,11 @@ export async function POST(req: Request): Promise<NextResponse<CheckoutResponse>
       { error: "rateLimited" },
       { status: 429, headers: { "Retry-After": String(rl.retryAfter) } },
     );
+  }
+
+  // A planned pause. Refused here so a page left open from before it can't place an order.
+  if (isStoreClosed()) {
+    return NextResponse.json({ error: "storeClosed" }, { status: 503 });
   }
 
   let payload: z.infer<typeof bodySchema>;
